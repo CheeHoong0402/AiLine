@@ -21,6 +21,14 @@ const hud = $('hud');
 const lang = () => getSettings().lang;
 const say = (key, vars, priority = 3) => speak(t(lang(), key, vars), priority);
 const show = (text) => (status.textContent = text);
+// An alert's text goes back to "Tap to speak" after 3 s; it used to stay on screen for good, so the app looked frozen.
+let alertTimer;
+const showAlert = (text) => {
+  show(text);
+  clearTimeout(alertTimer);
+  alertTimer = setTimeout(() => status.textContent === text && show('Tap to speak'), 3000);
+};
+let listening = false;
 const isDemoQuery = () => new URLSearchParams(location.search).has('demo') || getSettings().demo;
 
 // 注册离线缓存 Service Worker：在开演前打开一次即可缓存 MediaPipe WASM 与模型，现场断网照常探测
@@ -76,8 +84,8 @@ function onMetrics({ detectMs, silencedCount, totalCount, pulse }) {
 
 const listener = createListener({
   // 开始收音前立刻静音正在播报的导航/问答语音，防止麦克风录到 App 自己的声音
-  onStart: () => (muteForListening(), beep(1200, 80), show('Listening…')),
-  onStop: () => (beep(500, 80), show('Tap to speak')),
+  onStart: () => ((listening = true), muteForListening(), beep(1200, 80), show('Listening…')),
+  onStop: () => ((listening = false), beep(500, 80), show('Tap to speak')),
   onText: handle,
 });
 
@@ -149,22 +157,24 @@ function onHazard(h) {
     navigator.vibrate?.([120, 60, 120]);
     const text = t(lang(), h.side);
     speak(text, 1);
-    show(text);
+    showAlert(text);
     return;
   }
   navigator.vibrate?.(200);
   const label = t(lang(), h.label === 'vehicle' ? 'vehicle_generic' : h.label);
   const text = h.type === 'vehicle' ? t(lang(), 'vehicle', { label }) : t(lang(), 'obstacle');
   speak(text, 1);
-  show(text);
+  showAlert(text);
 }
 
 // 云端路面危险提醒（坑洞/水沟/断头路）：仅在开启路面检测且发现危险时震动并播报一次语音提醒
 function onPathAlert({ key, side }) {
   navigator.vibrate?.([100, 80, 100]);
+  // While you are asking a question: vibrate only. Speaking would cover "Listening…" and the mic would record the alert.
+  if (listening) return;
   const text = t(lang(), key, { side: t(lang(), side) });
   speak(text, 1);
-  show(text);
+  showAlert(text);
 }
 
 function onArrival(place) {
