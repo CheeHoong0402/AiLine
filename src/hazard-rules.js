@@ -3,8 +3,9 @@
 
 export const VEHICLES = { car: 'car', motorcycle: 'motorbike', bus: 'vehicle', truck: 'vehicle', bicycle: 'bicycle' };
 
-// 站在地面上的人、动物与家具绝不应误判为“头部悬空障碍（请低头）”
-const NOT_OVERHEAD = new Set(['person', 'dog', 'cat', 'chair', 'couch', 'bench', 'suitcase', 'backpack', 'bed', 'dining table']);
+// 仅允许真正可能成为“头部悬空危险”的物体类别（白名单制，避免电视/瓶子/时钟等室内日用品误报）
+// 注：本地 MediaPipe COCO 模型不包含“天花板/横梁”类别，只能识别下列可能低垂或伸出的悬空物
+export const OVERHEAD_HAZARDS = new Set(['umbrella', 'traffic light', 'stop sign', 'potted plant']);
 
 // 原有危险警报阈值（保持完全兼容，不破坏现有测试）
 export const THRESHOLDS = {
@@ -23,15 +24,18 @@ export const RADAR_THRESHOLDS = {
   rightCut: 0.66, // 中心 X > 66% 归右耳（pan = +0.95）
   vehicleBand: 0.72,
   vehicleMinArea: 0.06,
-  headTopMax: 0.36, // 物体顶部在画面上方 36% 内
-  headCenterMax: 0.56, // 物体中心在画面上半区（盲杖探不到的头肩高度）
-  headBottomMax: 0.65, // 物体底边未触地，确保是真正的悬空障碍（招牌/遮阳棚/树枝）
-  headMinArea: 0.085, // 头部雷达开始提示的最小面积
-  headAlertArea: 0.16, // 头部语音紧急提示的最小面积
+  headBand: 0.56, // 仅检测行走正前方中间 56% 通道，忽略侧墙物体
+  headTopMax: 0.22, // 物体顶部必须贴近画面最上方 22%（真正从上方垂下）
+  headCenterMax: 0.45, // 物体中心位于画面上方 45% 内
+  headBottomMax: 0.58, // 物体底边明显悬空未触地
+  headMinScore: 0.6, // 忽略低置信度的模型抖动误判
+  headMinArea: 0.12, // 头部 HUD 标记的最小面积
+  headAlertArea: 0.24, // 头部语音紧急提示的最小面积（需非常贴近才播报）
+  headConfirmFrames: 2, // 需连续 2 帧确认，过滤单帧闪烁误报
   groundBand: 0.66,
   groundMinArea: 0.08,
   groundMinHeight: 0.35,
-  headCooldownMs: 5000,
+  headCooldownMs: 8000,
 };
 
 const inBand = (box, W, band) => Math.abs(box.originX + box.width / 2 - W / 2) <= (band * W) / 2;
@@ -87,9 +91,11 @@ const KIND_RANK = { ground: 1, head: 2, vehicle: 3 };
 
 export function createSpatialRadar(t = RADAR_THRESHOLDS) {
   let lastHeadAlert = -Infinity;
+  let headStreak = 0; // 连续命中帧数，过滤单帧误判
 
   return function analyze(detections, W, H, now) {
     if (!W || !H || !detections?.length) {
+      headStreak = 0;
       return { pulse: null, headHazard: null, silencedCount: 0, totalCount: 0 };
     }
 
@@ -101,6 +107,7 @@ export function createSpatialRadar(t = RADAR_THRESHOLDS) {
       const box = d.boundingBox;
       if (!box) continue;
       const name = d.categories?.[0]?.categoryName ?? '';
+      const score = d.categories?.[0]?.score ?? 0;
       const cx = (box.originX + box.width / 2) / W;
       const cy = (box.originY + box.height / 2) / H;
       const top = box.originY / H;
@@ -115,13 +122,15 @@ export function createSpatialRadar(t = RADAR_THRESHOLDS) {
         const urgency = clamp((area - t.vehicleMinArea) / 0.2, 0.25, 1);
         candidate = { pan, kind: 'vehicle', urgency };
       } else if (
-        !NOT_OVERHEAD.has(name) &&
+        OVERHEAD_HAZARDS.has(name) &&
+        score >= t.headMinScore &&
+        inBand(box, W, t.headBand) &&
         top < t.headTopMax &&
         cy < t.headCenterMax &&
         bottom < t.headBottomMax &&
         area >= t.headMinArea
       ) {
-        // 真正悬空在上半区的物体（招牌/遮阳棚/树枝），盲杖无法触及且不会误报站立行人
+        // 仅当行走正前方、顶部低垂、高置信度且面积足够大的危险悬空物才提示
         const urgency = clamp((area - t.headMinArea) / 0.18, 0.25, 1);
         candidate = { pan, kind: 'head', urgency };
         if (area >= t.headAlertArea && (!headCandidate || urgency > headCandidate.urgency)) {
@@ -149,8 +158,9 @@ export function createSpatialRadar(t = RADAR_THRESHOLDS) {
     // 紧迫度越高，倒车雷达脉冲越快（820ms 慢滴 -> 170ms 急促）
     const pulse = best ? { ...best, intervalMs: Math.round(820 - best.urgency * 650) } : null;
 
+    headStreak = headCandidate ? headStreak + 1 : 0;
     let headHazard = null;
-    if (headCandidate && now - lastHeadAlert >= t.headCooldownMs) {
+    if (headCandidate && headStreak >= t.headConfirmFrames && now - lastHeadAlert >= t.headCooldownMs) {
       lastHeadAlert = now;
       headHazard = { pan: headCandidate.pan, side: headCandidate.side };
     }
