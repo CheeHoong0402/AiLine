@@ -1,5 +1,5 @@
 // Tap-to-talk speech recognition (BUILD_SPEC §8). Needs internet (Chrome's recognition service).
-import { getSettings } from './settings.js';
+import { getSettings, SPEECH_LANG } from './settings.js';
 
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -20,7 +20,7 @@ export function createListener({ onText, onStart, onStop }) {
       if (rec) return stop(); // second tap stops listening
       text = '';
       rec = new Recognition();
-      rec.lang = getSettings().lang === 'zh' ? 'zh-CN' : 'en-US';
+      rec.lang = SPEECH_LANG[getSettings().lang] ?? 'en-US';
       // Non-continuous mode: Chrome Android's continuous mode duplicates results. It also ends on its own after the user pauses.
       rec.continuous = false;
       rec.interimResults = false;

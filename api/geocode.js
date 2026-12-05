@@ -1,5 +1,5 @@
-// GET ?text=&lat=&lon= -> { name, lat, lon } of the nearest match within 3 km, or null.
-import { distance } from '../src/geo.js';
+// GET ?text=&lat=&lon= -> { name, lat, lon } of the best match within 3 km, or null.
+// Takes ORS's first (most relevant) result: sorting by distance picked the nearest of any fuzzy match.
 
 export default async function handler(req, res) {
   const { text } = req.query;
@@ -27,11 +27,8 @@ export default async function handler(req, res) {
       console.error('ORS geocode error', r.status);
       return res.status(502).json({ error: 'geocode request failed' });
     }
-    const here = { lat, lon };
-    const best = (await r.json()).features
-      .map((f) => ({ name: f.properties.name, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }))
-      .sort((a, b) => distance(here, a) - distance(here, b))[0];
-    return res.status(200).json(best ?? null);
+    const f = (await r.json()).features?.[0];
+    return res.status(200).json(f ? { name: f.properties.name, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] } : null);
   } catch (e) {
     console.error('ORS geocode failed:', e.name);
     return res.status(502).json({ error: 'geocode request failed' });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { distance, bearing, clockPosition, cameraHeading } from '../src/geo.js';
 import { createHazardChecker } from '../src/hazard-rules.js';
 import { matchCommand } from '../src/commands.js';
-import { t } from '../src/strings.js';
+import { t, STRINGS } from '../src/strings.js';
 
 test('geo: distance, bearing, clock position', () => {
   const a = { lat: 3.0, lon: 101.0 };
@@ -59,10 +59,31 @@ test('commands', () => {
   assert.equal(matchCommand('Is this Chinese food?').cmd, 'ask'); // "chinese" inside a question is not a command
   assert.equal(matchCommand('yes please').cmd, 'yes');
   assert.deepEqual(matchCommand("What's in front of me?"), { cmd: 'ask', arg: "What's in front of me" });
+  // Chinese yes only as a whole short reply
+  assert.equal(matchCommand('好的').cmd, 'yes');
+  assert.equal(matchCommand('好看吗？').cmd, 'ask');
+  assert.equal(matchCommand('要多久').cmd, 'ask');
+});
+
+test('commands: Malay', () => {
+  assert.deepEqual(matchCommand('Bawa saya ke 7-Eleven'), { cmd: 'route', arg: '7-Eleven' });
+  assert.equal(matchCommand('berhenti navigasi').cmd, 'stopRoute');
+  assert.equal(matchCommand('Berhenti').cmd, 'stop');
+  assert.equal(matchCommand('cari pintu masuk').cmd, 'entrance');
+  assert.equal(matchCommand('Apa ada di sekeliling saya?').cmd, 'around');
+  assert.equal(matchCommand('Saya di mana?').cmd, 'around');
+  assert.equal(matchCommand('ulang').cmd, 'repeat');
+  assert.equal(matchCommand('tukar ke Bahasa Melayu').cmd, 'langMs');
+  assert.equal(matchCommand('switch to Malay').cmd, 'langMs');
+  assert.equal(matchCommand('cakap perlahan sikit').cmd, 'slower');
+  assert.equal(matchCommand('Ya').cmd, 'yes');
+  assert.equal(matchCommand('Apa di depan saya?').cmd, 'ask');
 });
 
 test('strings fill placeholders and fall back to English', () => {
   assert.equal(t('en', 'vehicle', { label: 'Car' }), 'Stop. Car ahead.');
   assert.equal(t('zh', 'vehicle', { label: '汽车' }), '停！前方有汽车。');
+  assert.equal(t('ms', 'vehicle', { label: 'kereta' }), 'Berhenti! Ada kereta di depan.');
   assert.equal(t('xx', 'obstacle'), 'Obstacle ahead.');
+  for (const k of Object.keys(STRINGS.en)) assert.ok(STRINGS.ms[k] && STRINGS.zh[k], `missing translation: ${k}`);
 });

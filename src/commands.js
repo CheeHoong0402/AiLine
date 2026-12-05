@@ -1,18 +1,21 @@
-// Voice command matcher (BUILD_SPEC §8). English and Chinese patterns are always both active.
+// Voice command matcher (BUILD_SPEC §8). English, Chinese and Malay patterns are always all active.
 // Order matters: "stop navigation" must match before plain "stop".
 const RULES = [
   [/^(?:take me to|navigate to|go to)\s+(.+)/i, 'route'],
   [/^(?:带我去|导航到|去)\s*(.+)/, 'route'],
-  [/stop navigation|cancel navigation|停止导航|取消导航/i, 'stopRoute'],
-  [/find (?:the )?entrance|找入口/i, 'entrance'],
-  [/^(?:stop|found it)\b|^(?:停|找到了)/i, 'stop'],
-  [/what'?s around|what is around|where am i|周围有什么|我在哪/i, 'around'],
-  [/^(?:repeat|say (?:that )?again)\b|重复|再说一遍/i, 'repeat'],
-  [/switch to chinese|^chinese$|切换到中文|^中文$/i, 'langZh'],
-  [/switch to english|^english$|切换到英文|^英文$/i, 'langEn'],
-  [/speak faster|^faster$|说快一点|^快一点$/i, 'faster'],
-  [/speak slower|^slower$|说慢一点|^慢一点$/i, 'slower'],
-  [/^(?:yes|yeah|yep|ok|okay|sure)\b|^(?:是|好|对|要)/i, 'yes'],
+  [/^(?:bawa saya ke|tunjuk jalan ke|pergi ke)\s+(.+)/i, 'route'],
+  [/stop navigation|cancel navigation|停止导航|取消导航|(?:berhenti|henti|hentikan|batal) navigasi/i, 'stopRoute'],
+  [/find (?:the )?entrance|找入口|cari pintu(?: masuk)?/i, 'entrance'],
+  [/^(?:stop|found it)\b|^(?:停|找到了)|^(?:berhenti|dah jumpa|jumpa)\b/i, 'stop'],
+  [/what'?s around|what is around|where am i|周围有什么|我在哪|apa (?:ada )?(?:di )?sekeliling|(?:saya di mana|di mana saya)/i, 'around'],
+  [/^(?:repeat|say (?:that )?again)\b|重复|再说一遍|^ulang\b|cakap sekali lagi/i, 'repeat'],
+  [/switch to chinese|^chinese$|切换到中文|^中文$|tukar ke (?:bahasa )?cina/i, 'langZh'],
+  [/switch to english|^english$|切换到英文|^英文$|tukar ke (?:bahasa )?inggeris/i, 'langEn'],
+  [/switch to malay|^malay$|切换到马来文|^马来文$|tukar ke (?:bahasa )?melayu|^bahasa melayu$/i, 'langMs'],
+  [/speak faster|^faster$|说快一点|^快一点$|cakap laju(?: sikit)?|^laju sikit$/i, 'faster'],
+  [/speak slower|^slower$|说慢一点|^慢一点$|cakap perlahan(?: sikit)?|^perlahan sikit$/i, 'slower'],
+  // Chinese yes only as a whole short reply: "好看吗" or "要多久" are questions, not a yes.
+  [/^(?:yes|yeah|yep|ok|okay|sure)\b|^(?:是|好|对|要)(?:的|啊|呀|吧)?$|^(?:ya|boleh|okey|baiklah)\b/i, 'yes'],
 ];
 
 export function matchCommand(text) {
