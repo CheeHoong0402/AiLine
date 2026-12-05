@@ -1,9 +1,8 @@
 // 应用入口、权限申请与模块串联（整屏即为单一大按钮，BUILD_SPEC §14）
 import { getSettings, setSettings } from './settings.js';
 import { t } from './strings.js';
-import { speak, beep, playRadarPulse, getSpeechState, muteForListening, unlockAudio, repeatLast } from './speech.js';
+import { speak, beep, getSpeechState, muteForListening, unlockAudio, repeatLast } from './speech.js';
 import { startHazards } from './hazards.js';
-import { sideToPan } from './hazard-rules.js';
 import { createListener } from './listen.js';
 import { askVision } from './vision.js';
 import { matchCommand } from './commands.js';
@@ -30,16 +29,13 @@ if ('serviceWorker' in navigator) {
 }
 
 let started = false;
-let listening = false; // 语音收音期间暂停雷达滴声，避免麦克风误拾提示音
 let here = null; // { lat, lon }
 let heading = null; // 摄像头朝向角度
 let compassSeen = false;
 let awaitingEntrance = null;
 let demo = null;
 
-// 3D 倒车雷达状态与 Demo 评委指标（普通盲人模式下 HUD 完全隐藏且零 DOM 开销）
-let activePulse = null;
-let radarTimer = null;
+// Demo 评委指标（普通盲人模式下 HUD 完全隐藏且零 DOM 开销；已移除持续倒车雷达滴声）
 let silencedTotal = 0;
 let detectedTotal = 0;
 let lastHudDraw = 0;
@@ -48,29 +44,6 @@ function updateHudVisibility() {
   const showDemoUi = Boolean(demo) || isDemoQuery();
   $('settings').hidden = !showDemoUi;
   if (hud) hud.hidden = !showDemoUi;
-}
-
-function onRadarUpdate(pulse) {
-  activePulse = pulse;
-  if (!pulse) {
-    if (radarTimer) {
-      clearTimeout(radarTimer);
-      radarTimer = null;
-    }
-    return;
-  }
-  if (!radarTimer) scheduleRadarTick();
-}
-
-function scheduleRadarTick() {
-  if (!activePulse) {
-    radarTimer = null;
-    return;
-  }
-  if (!listening) {
-    playRadarPulse(activePulse.pan, activePulse.kind, activePulse.urgency);
-  }
-  radarTimer = setTimeout(scheduleRadarTick, activePulse.intervalMs);
 }
 
 // 仅在 Demo 模式下刷新评委 HUD（200ms 节流，不影响实时检测速度）
@@ -85,21 +58,19 @@ function onMetrics({ detectMs, silencedCount, totalCount, pulse }) {
 
   const ratio = detectedTotal > 0 ? Math.round((silencedTotal / detectedTotal) * 100) : 100;
   const sideLabel = !pulse ? '' : pulse.pan < 0 ? 'LEFT' : pulse.pan > 0 ? 'RIGHT' : 'CENTER';
-  const radarLabel = pulse
-    ? `${pulse.kind.toUpperCase()} ${sideLabel} · ${pulse.intervalMs}ms`
-    : 'SILENT · Path Clear';
+  const alertLabel = pulse ? `${pulse.kind.toUpperCase()} ${sideLabel}` : 'SILENT · Path Clear';
   const sp = getSpeechState();
   hud.textContent =
     `Reflex: ${detectMs} ms (Offline)\n` +
     `Silenced Noise: ${silencedTotal}/${detectedTotal} (${ratio}%)\n` +
-    `Radar: ${radarLabel}\n` +
+    `Status: ${alertLabel}\n` +
     `Queue: ${sp.mode} · ${sp.voice}`;
 }
 
 const listener = createListener({
   // 开始收音前立刻静音正在播报的导航/问答语音，防止麦克风录到 App 自己的声音
-  onStart: () => ((listening = true), muteForListening(), beep(1200, 80), show('Listening…')),
-  onStop: () => ((listening = false), beep(500, 80), show('Tap to speak')),
+  onStart: () => (muteForListening(), beep(1200, 80), show('Listening…')),
+  onStop: () => (beep(500, 80), show('Tap to speak')),
   onText: handle,
 });
 
@@ -133,7 +104,8 @@ async function start() {
       startPathCheck(video, onPathAlert);
       say('ready', {}, 2);
       show('Tap to speak');
-      startHazards(video, onHazard, { onRadar: onRadarUpdate, onMetrics }).catch((e) => {
+      // 仅在检测到真正危险时播报一次语音提醒，不再播放持续雷达滴声
+      startHazards(video, onHazard, { onMetrics }).catch((e) => {
         console.error('hazard detector failed:', e);
         say('noCamera', {}, 2);
       });
@@ -164,17 +136,15 @@ async function start() {
   if (isDemoQuery()) toggleDemo();
 }
 
+// 检测到危险时仅震动并播报一次语音提醒，播完即保持静默（无雷达持续滴声）
 function onHazard(h) {
-  const pan = h.pan ?? 0;
   if (h.type === 'head') {
-    playRadarPulse(pan, 'head', 1);
     navigator.vibrate?.([120, 60, 120]);
     const text = t(lang(), h.side);
     speak(text, 1);
     show(text);
     return;
   }
-  playRadarPulse(pan, h.type === 'vehicle' ? 'vehicle' : 'ground', 1);
   navigator.vibrate?.(200);
   const label = t(lang(), h.label === 'vehicle' ? 'vehicle_generic' : h.label);
   const text = h.type === 'vehicle' ? t(lang(), 'vehicle', { label }) : t(lang(), 'obstacle');
@@ -182,9 +152,8 @@ function onHazard(h) {
   show(text);
 }
 
-// 云端路面危险提醒（坑洞/水沟/断头路）：带左右耳立体声声像 + 低频提示音
+// 云端路面危险提醒（坑洞/水沟/断头路）：仅在开启路面检测且发现危险时震动并播报一次语音提醒
 function onPathAlert({ key, side }) {
-  beep(520, 250, sideToPan(side));
   navigator.vibrate?.([100, 80, 100]);
   const text = t(lang(), key, { side: t(lang(), side) });
   speak(text, 1);
