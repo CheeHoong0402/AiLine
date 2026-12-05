@@ -1,8 +1,8 @@
 // Settings stored in localStorage (BUILD_SPEC §13).
 const KEY = 'ailine-settings';
-// pathCheck on by default (team call 12-06): stairs, walls and blocked paths come only from the cloud check.
-// It uploads a photo every ~1.5 s while on, so the pitch must say so. v2: phones that saved pathCheck:false under the old default get the new one.
-const DEFAULTS = { lang: 'en', rate: 1.0, demo: false, pathCheck: true, v: 2 };
+// pathCheck on by default; it runs on the phone's own model. cloudPath (ILMU fallback, uploads a photo every ~1.5 s) off by default.
+// v2: phones that saved pathCheck:false under the old default get the new one.
+const DEFAULTS = { lang: 'en', rate: 1.0, demo: false, pathCheck: true, cloudPath: false, v: 2 };
 // Speech recognition + TTS language per app language. VERIFY on the phone: ms-MY recognition and a Malay TTS voice.
 export const SPEECH_LANG = { en: 'en-US', zh: 'zh-CN', ms: 'ms-MY' };
 
