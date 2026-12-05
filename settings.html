@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AiLine settings</title>
+    <style>
+      body { margin: 0; padding: 1.5rem; background: #000; color: #ff0; font: 1.4rem/1.6 system-ui, sans-serif; }
+      label, select, input, a { display: block; font-size: 1.4rem; margin: 0.6rem 0; color: #ff0; }
+      select { background: #000; border: 2px solid #ff0; padding: 0.5rem; width: 100%; }
+      input[type='checkbox'] { display: inline; width: 1.6rem; height: 1.6rem; vertical-align: middle; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Settings</h1>
+      <label for="lang">Language</label>
+      <select id="lang">
+        <option value="en">English</option>
+        <option value="zh">中文 (Chinese)</option>
+      </select>
+      <label for="rate">Speech speed</label>
+      <select id="rate"></select>
+      <label><input type="checkbox" id="demo" /> Demo mode (simulated location)</label>
+      <p id="saved" role="status"></p>
+      <a href="index.html">Back</a>
+    </main>
+    <script type="module">
+      import { getSettings, setSettings } from './src/settings.js';
+      const $ = (id) => document.getElementById(id);
+      for (let r = 6; r <= 20; r += 2) $('rate').add(new Option((r / 10).toFixed(1), r / 10));
+      const s = getSettings();
+      $('lang').value = s.lang;
+      $('rate').value = String(s.rate);
+      $('demo').checked = s.demo;
+      const save = (patch) => (setSettings(patch), ($('saved').textContent = 'Saved.'));
+      $('lang').onchange = (e) => save({ lang: e.target.value });
+      $('rate').onchange = (e) => save({ rate: Number(e.target.value) });
+      $('demo').onchange = (e) => save({ demo: e.target.checked });
+    </script>
+  </body>
+</html>
