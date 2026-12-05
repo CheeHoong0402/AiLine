@@ -15,7 +15,8 @@ export default async function handler(req, res) {
     const r = await fetch('https://api.openrouteservice.org/v2/directions/foot-walking/geojson', {
       method: 'POST',
       headers: { Authorization: key, 'Content-Type': 'application/json', Accept: 'application/geo+json' },
-      body: JSON.stringify({ coordinates: [from, to], language: lang === 'zh' ? 'zh' : 'en', units: 'm' }),
+      // extra_info feeds the pre-departure briefing (src/briefing.js): road vs footway vs steps, surface, slope.
+      body: JSON.stringify({ coordinates: [from, to], language: lang === 'zh' ? 'zh' : 'en', units: 'm', extra_info: ['waytype', 'surface', 'steepness'] }),
       signal: AbortSignal.timeout(8000),
     });
     if (!r.ok) {

@@ -10,7 +10,7 @@ globalThis.localStorage = { getItem: () => null, setItem() {} };
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: false } });
 
 const { loadRoute, onPosition } = await import('../src/route.js');
-const json = JSON.parse(await readFile(new URL('../demo-route.json', import.meta.url), 'utf8'));
+const json = JSON.parse(await readFile(new URL('./fixtures/route-placeholder.json', import.meta.url), 'utf8'));
 const path = json.features[0].geometry.coordinates.map(([lon, lat]) => ({ lat, lon }));
 
 async function walk(offsetLat) {

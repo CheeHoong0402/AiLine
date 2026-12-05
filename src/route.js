@@ -3,6 +3,7 @@ import { distance, distanceToPath } from './geo.js';
 import { speak } from './speech.js';
 import { t } from './strings.js';
 import { getSettings } from './settings.js';
+import { routeFacts, briefingText } from './briefing.js';
 
 const ANNOUNCE_M = 15; // TUNE: speak a step this close to its start
 const ARRIVE_M = 20; // TUNE
@@ -42,9 +43,20 @@ export async function startRoute(place, here) {
   const q = new URLSearchParams({ text: place, lat: here.lat, lon: here.lon });
   const found = await getJSON(`/api/geocode?${q}`);
   if (!found) return speak(t(lang, 'notFound', { place }), 2);
-  loadRoute(await fetchRoute(here, found), found.name);
+  const json = await fetchRoute(here, found);
+  loadRoute(json, found.name);
   say('going', { place: found.name, m: Math.round(distance(here, found)) });
+  briefRoute(json);
   onPosition(here);
+}
+
+// Pre-departure briefing, spoken before the first step (priority 2, in order).
+export function briefRoute(geojson) {
+  try {
+    speak(briefingText(routeFacts(geojson), getSettings().lang), 2);
+  } catch (e) {
+    console.warn('briefing:', e.message); // never block the route over a briefing
+  }
 }
 
 export function stopRoute() {

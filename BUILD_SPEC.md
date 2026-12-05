@@ -4,6 +4,12 @@
 >
 > Working name: "the app" (no product name chosen yet).
 
+> **Changed 2026-12-05 (PR "walkway check + briefing", pending team OK):**
+> - Malay (BM) added next to English and Chinese (§2, §13).
+> - **Walkway check**: a frame goes to the cloud model every ~1.5 s to warn about holes, open drains, the walkway ending, a blocked walkway and steps (§2, §5). It's a setting (on by default) and a voice command ("walkway check off"). This **changes privacy rule 2** in §14.
+> - **Pre-departure briefing**: after "take me to …", the app says the distance, time, turns and what the map shows (road with no footpath, steps, unpaved, steep), from ORS `extra_info` (§7).
+> - Geocode takes ORS's most relevant result instead of the nearest (§7).
+
 ---
 
 ## 1. What we are building
@@ -26,11 +32,11 @@ A **web app** that runs in **Chrome on an Android phone**, hung on the user's **
 
 ## 2. Non-goals (do NOT build these)
 
-- No obstacle detection beyond the **2 agreed hazards** (§5). No stairs, drains, potholes, walls or poles. Those are roadmap only.
+- On-phone detection stays at the **2 agreed hazards** (§5). Holes, drains, walkway ending, blocked walkway and steps come from the cloud **walkway check** (see the change note), not a trained model. Walls and poles are roadmap only.
 - No face recognition, ever.
 - No native app, no hardware, no real glasses.
 - No Google Directions / Google turn-by-turn (terms risk). Routing uses OpenStreetMap (§7).
-- No Malay or Tamil. English (default) + Chinese (setting) only.
+- No Tamil. English (default), Chinese and Malay (setting).
 - No wake word, no always-listening.
 - No saving or uploading camera frames except the single photo sent when the user asks a question.
 - Never claim the app is a safety device. It is a **backup to the cane**.
@@ -273,7 +279,7 @@ GPS doesn't work indoors, so the route is demoed with a **simulated walk**.
 
 **Privacy rules (also say them in the pitch):**
 1. Hazard detection runs **on the phone only**. Frames are **never saved or uploaded**.
-2. A photo goes to the cloud **only when the user asks**, and is **not stored** (no server logging of image data).
+2. A photo goes to the cloud when the user asks, **and every ~1.5 s while the walkway check is on** (it can be turned off). Photos are **not stored** (no server logging of image data).
 3. **No face recognition.**
 
 **Accessibility:** no information shown only visually. Large high-contrast status text (for sighted judges and low-vision users). Every state change is spoken.

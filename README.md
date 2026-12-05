@@ -33,7 +33,9 @@ Desktop `localhost` counts as a secure origin, so the camera works there. **Phon
 
 - **First tap anywhere:** starts the camera, location and hazard alerts. You hear "Ready. Hazard alerts on."
 - **Tap:** speak. **Tap again:** stop (it also stops by itself after 8 s of silence).
-- Commands: "take me to …", "stop navigation", "find the entrance", "stop", "what's around me", "repeat", "switch to Chinese / English", "speak faster / slower". Anything else is sent to the vision AI ("what's in front of me?").
+- Commands: "take me to …", "stop navigation", "find the entrance", "stop", "what's around me", "repeat", "switch to Chinese / English / Malay", "speak faster / slower", "walkway check on / off". Anything else is sent to the vision AI ("what's in front of me?"). Malay commands: "bawa saya ke …", "berhenti navigasi", "cari pintu masuk", "saya di mana", "ulang".
+- **Walkway check** (on by default): every ~1.5 s a frame goes to the vision AI, which warns about holes, open drains, the walkway ending, a blocked walkway and steps (low double beep + speech). It can be turned off in Settings or with "walkway check off".
+- **Before you go:** after "take me to …", the app gives the distance, time, turns and what the map shows on the way.
 - **Demo mode** (simulated walk): `?demo=1`, triple-tap the top-left corner, or turn it on in Settings.
 
 ## Files
@@ -49,7 +51,10 @@ Desktop `localhost` counts as a secure origin, so the camera works there. **Phon
 | `src/entrance.js` | §9 | Find-the-entrance loop |
 | `api/places.js` | §10 | Nearby places (Google, or Overpass with no key) |
 | `src/demo.js`, `demo-route.json` | §11 | Simulated walk |
-| `src/strings.js` | §13 | Every spoken phrase, EN + ZH |
+| `src/strings.js` | §13 | Every spoken phrase, EN + ZH + MS |
+| `src/pathcheck.js`, `src/path-rules.js` | §5 | Walkway check loop + reply parsing and cooldown (TUNE here) |
+| `src/briefing.js` | §7 | Pre-departure briefing from ORS extras |
+| `scripts/make-demo-route.mjs` | §11 | Saves a real route as `demo-route.json` |
 | `src/main.js` | §14 | Startup + wiring |
 | `dev-server.js` | n/a | Local server that mimics the server functions |
 | `netlify/functions/api.mjs`, `netlify.toml` | §3 | Netlify hosting: serves `/api/*` |
@@ -57,6 +62,6 @@ Desktop `localhost` counts as a secure origin, so the camera works there. **Phon
 ## Before the demo
 
 - **Hour-1 test (§15):** check that `api/vision.js` works with your ILMU key, and time it.
-- **Replace `demo-route.json`:** it's a 100 m placeholder. Save a real OpenRouteService response for your demo walk: POST `{ "coordinates": [[lon,lat],[lon,lat]] }` to `https://api.openrouteservice.org/v2/directions/foot-walking/geojson`, then add a `"destination"` field with the place name.
+- **Replace `demo-route.json`:** it's a 100 m placeholder. With `ORS_API_KEY` in `.env`: `node --env-file=.env scripts/make-demo-route.mjs <fromLat,fromLon> <toLat,toLon> "<destination name>"`. (Tests use their own copy in `tests/fixtures/`.)
 - **Tune the hazard thresholds** in `src/hazard-rules.js` with the phone in the chest mount, until "Obstacle ahead" fires 10/10.
 - Have a native speaker check the Chinese phrases in `src/strings.js`.

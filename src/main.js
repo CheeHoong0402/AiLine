@@ -6,7 +6,8 @@ import { startHazards } from './hazards.js';
 import { createListener } from './listen.js';
 import { askVision } from './vision.js';
 import { matchCommand } from './commands.js';
-import { startRoute, stopRoute, loadRoute, onPosition as routeOnPosition } from './route.js';
+import { startRoute, stopRoute, loadRoute, briefRoute, onPosition as routeOnPosition } from './route.js';
+import { startPathCheck } from './pathcheck.js';
 import { startEntrance, stopEntrance } from './entrance.js';
 import { startDemo } from './demo.js';
 import { distance, bearing, clockPosition, cameraHeading } from './geo.js';
@@ -58,7 +59,7 @@ async function start() {
       video.srcObject = stream;
       return video.play();
     })
-    .then(() => startHazards(video, onHazard))
+    .then(() => (startPathCheck(video, onPathAlert), startHazards(video, onHazard))) // walkway check runs even if the on-phone detector fails to load
     .then(() => (say('ready', {}, 2), show('Tap to speak')))
     .catch((e) => (console.error(e), say('noCamera', {}, 2)));
 
@@ -96,6 +97,15 @@ function onHazard(h) {
   show(text);
 }
 
+// Walkway alert from the cloud check: a lower beep than the on-phone hazard beep, so the two are told apart.
+function onPathAlert({ key, side }) {
+  beep(520, 250);
+  navigator.vibrate?.([100, 80, 100]);
+  const text = t(lang(), key, { side: t(lang(), side) });
+  speak(text, 1);
+  show(text);
+}
+
 function onArrival(place) {
   if (place) awaitingEntrance = place;
 }
@@ -121,6 +131,10 @@ async function handle(text) {
       case 'stop':
         if (stopEntrance()) say('entranceStopped');
         return;
+      case 'pathOn':
+      case 'pathOff':
+        setSettings({ pathCheck: cmd === 'pathOn' });
+        return say(cmd, {}, 2);
       case 'around':
         return await around();
       case 'repeat':
@@ -184,7 +198,7 @@ async function toggleDemo() {
   }
   say('demo', {}, 2);
   demo = await startDemo(
-    (json, name) => loadRoute(json, name, true),
+    (json, name) => (loadRoute(json, name, true), briefRoute(json)),
     (p) => {
       here = p;
       onArrival(routeOnPosition(p));
