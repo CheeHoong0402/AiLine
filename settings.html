@@ -22,6 +22,7 @@
       </select>
       <label for="rate">Speech speed</label>
       <select id="rate"></select>
+      <label><input type="checkbox" id="pathCheck" /> Walkway check (holes, drains, walkway ending; sends a photo to the AI every few seconds)</label>
       <label><input type="checkbox" id="demo" /> Demo mode (simulated location)</label>
       <p id="saved" role="status"></p>
       <a href="index.html">Back</a>
@@ -34,10 +35,12 @@
       $('lang').value = s.lang;
       $('rate').value = String(s.rate);
       $('demo').checked = s.demo;
+      $('pathCheck').checked = s.pathCheck;
       const save = (patch) => (setSettings(patch), ($('saved').textContent = 'Saved.'));
       $('lang').onchange = (e) => save({ lang: e.target.value });
       $('rate').onchange = (e) => save({ rate: Number(e.target.value) });
       $('demo').onchange = (e) => save({ demo: e.target.checked });
+      $('pathCheck').onchange = (e) => save({ pathCheck: e.target.checked });
     </script>
   </body>
 </html>

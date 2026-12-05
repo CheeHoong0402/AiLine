@@ -1,4 +1,5 @@
-// POST { image: data-URL JPEG, question, lang } -> { text }. Proxies to ILMU so the key never reaches the browser.
+// POST { image: data-URL JPEG, question, lang, mode? } -> { text }. Proxies to ILMU so the key never reaches the browser.
+// mode 'path' = the continuous walkway check (src/pathcheck.js): it replies with a fixed code, parsed in src/path-rules.js.
 // The image is forwarded once and never logged or stored (BUILD_SPEC §14 privacy rules).
 const LANGS = {
   en: { name: 'English', start: 'I can see' },
@@ -18,13 +19,28 @@ const SYSTEM = (lang) =>
     "Do not describe people's faces or identify anyone.",
   ].join('\n');
 
+// TUNE: what to look for and how far ahead. Fixed codes so a chatty reply can never be spoken as an alert.
+const PATH_SYSTEM = [
+  'You check the walkway for a blind pedestrian. The photo is from a chest camera facing forward.',
+  'Look only at the ground of the walking path within about 6 metres ahead.',
+  'Reply with ONE line and no other words:',
+  'CLEAR - none of the below is clearly visible',
+  'HOLE <side> - a hole, pothole or missing drain cover',
+  'DRAIN <side> - an open drain or gutter (longkang) beside or across the path',
+  'END <side> - the walkway ends, drops off, or has a high kerb edge',
+  'BLOCKED <side> - the walkway is blocked (parked motorbike, construction, barrier, stall)',
+  'STEPS <side> - steps going up or down',
+  '<side> is LEFT, AHEAD or RIGHT. If you are not sure, reply CLEAR.',
+].join('\n');
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
-  const { image, question, lang } = req.body ?? {};
+  const { image, question, lang, mode } = req.body ?? {};
+  const path = mode === 'path';
   if (typeof image !== 'string' || !image.startsWith('data:image/jpeg;base64,') || image.length > 2_000_000) {
     return res.status(400).json({ error: 'image must be a JPEG data URL under 2 MB' });
   }
-  if (typeof question !== 'string' || !question.trim() || question.length > 500) {
+  if (!path && (typeof question !== 'string' || !question.trim() || question.length > 500)) {
     return res.status(400).json({ error: 'question must be 1-500 characters' });
   }
   const key = process.env.ILMU_API_KEY;
@@ -37,13 +53,13 @@ export default async function handler(req, res) {
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: process.env.VISION_MODEL || 'ilmu-vision-v1.3',
-        max_tokens: 150,
+        max_tokens: path ? 10 : 150,
         messages: [
-          { role: 'system', content: SYSTEM(lang) },
+          { role: 'system', content: path ? PATH_SYSTEM : SYSTEM(lang) },
           {
             role: 'user',
             content: [
-              { type: 'text', text: question },
+              { type: 'text', text: path ? 'Check the walkway.' : question },
               { type: 'image_url', image_url: { url: image } },
             ],
           },

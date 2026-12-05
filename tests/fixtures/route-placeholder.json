@@ -1,0 +1,34 @@
+{
+  "_note": "PLACEHOLDER route in OpenRouteService GeoJSON shape (100 m: north 60 m, right 40 m). Replace with a real saved ORS response for your demo location - see README.",
+  "destination": "7-Eleven",
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "segments": [
+          {
+            "distance": 100,
+            "duration": 83,
+            "steps": [
+              { "distance": 60, "duration": 50, "type": 11, "instruction": "Head north", "name": "-", "way_points": [0, 2] },
+              { "distance": 40, "duration": 33, "type": 1, "instruction": "Turn right", "name": "-", "way_points": [2, 4] },
+              { "distance": 0, "duration": 0, "type": 10, "instruction": "Arrive at 7-Eleven, on the left", "name": "-", "way_points": [4, 4] }
+            ]
+          }
+        ],
+        "summary": { "distance": 100, "duration": 83 }
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [101.654, 3.12],
+          [101.654, 3.12027],
+          [101.654, 3.12054],
+          [101.65418, 3.12054],
+          [101.65436, 3.12054]
+        ]
+      }
+    }
+  ]
+}
