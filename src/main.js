@@ -1,8 +1,9 @@
-// Startup, permissions and wiring (BUILD_SPEC §14). The whole screen is one button.
+// 应用入口、权限申请与模块串联（整屏即为单一大按钮，BUILD_SPEC §14）
 import { getSettings, setSettings } from './settings.js';
 import { t } from './strings.js';
-import { speak, beep, unlockAudio, repeatLast } from './speech.js';
+import { speak, beep, playRadarPulse, getSpeechState, unlockAudio, repeatLast } from './speech.js';
 import { startHazards } from './hazards.js';
+import { sideToPan } from './hazard-rules.js';
 import { createListener } from './listen.js';
 import { askVision } from './vision.js';
 import { matchCommand } from './commands.js';
@@ -16,27 +17,89 @@ const $ = (id) => document.getElementById(id);
 const video = $('cam');
 const talk = $('talk');
 const status = $('status');
+const hud = $('hud');
 
 const lang = () => getSettings().lang;
 const say = (key, vars, priority = 3) => speak(t(lang(), key, vars), priority);
 const show = (text) => (status.textContent = text);
+const isDemoQuery = () => new URLSearchParams(location.search).has('demo') || getSettings().demo;
 
 let started = false;
+let listening = false; // 语音收音期间暂停雷达滴声，避免麦克风误拾提示音
 let here = null; // { lat, lon }
-let heading = null; // degrees, direction the camera faces
+let heading = null; // 摄像头朝向角度
 let compassSeen = false;
-let awaitingEntrance = null; // place name after the arrival prompt
+let awaitingEntrance = null;
 let demo = null;
 
+// 3D 倒车雷达状态与 Demo 评委指标（普通盲人模式下 HUD 完全隐藏且零 DOM 开销）
+let activePulse = null;
+let radarTimer = null;
+let silencedTotal = 0;
+let detectedTotal = 0;
+let lastHudDraw = 0;
+
+function updateHudVisibility() {
+  const showDemoUi = Boolean(demo) || isDemoQuery();
+  $('settings').hidden = !showDemoUi;
+  if (hud) hud.hidden = !showDemoUi;
+}
+
+function onRadarUpdate(pulse) {
+  activePulse = pulse;
+  if (!pulse) {
+    if (radarTimer) {
+      clearTimeout(radarTimer);
+      radarTimer = null;
+    }
+    return;
+  }
+  if (!radarTimer) scheduleRadarTick();
+}
+
+function scheduleRadarTick() {
+  if (!activePulse) {
+    radarTimer = null;
+    return;
+  }
+  if (!listening) {
+    playRadarPulse(activePulse.pan, activePulse.kind, activePulse.urgency);
+  }
+  radarTimer = setTimeout(scheduleRadarTick, activePulse.intervalMs);
+}
+
+// 仅在 Demo 模式下刷新评委 HUD（200ms 节流，不影响实时检测速度）
+function onMetrics({ detectMs, silencedCount, totalCount, pulse }) {
+  silencedTotal += silencedCount;
+  detectedTotal += totalCount;
+  if (!hud || hud.hidden) return;
+
+  const now = performance.now();
+  if (now - lastHudDraw < 200) return;
+  lastHudDraw = now;
+
+  const ratio = detectedTotal > 0 ? Math.round((silencedTotal / detectedTotal) * 100) : 100;
+  const sideLabel = !pulse ? '' : pulse.pan < 0 ? 'LEFT' : pulse.pan > 0 ? 'RIGHT' : 'CENTER';
+  const radarLabel = pulse
+    ? `${pulse.kind.toUpperCase()} ${sideLabel} · ${pulse.intervalMs}ms`
+    : 'SILENT · Path Clear';
+  const sp = getSpeechState();
+  hud.textContent =
+    `Reflex: ${detectMs} ms (Offline)\n` +
+    `Silenced Noise: ${silencedTotal}/${detectedTotal} (${ratio}%)\n` +
+    `Radar: ${radarLabel}\n` +
+    `Queue: ${sp.mode} · ${sp.voice}`;
+}
+
 const listener = createListener({
-  onStart: () => (beep(1200, 80), show('Listening…')),
-  onStop: () => (beep(500, 80), show('Tap to speak')),
+  onStart: () => ((listening = true), beep(1200, 80), show('Listening…')),
+  onStop: () => ((listening = false), beep(500, 80), show('Tap to speak')),
   onText: handle,
 });
 
 show(t(lang(), 'start'));
-// A blind user's tap on this link would leave the page and kill camera + route, so show it only in demo mode.
-$('settings').hidden = !(new URLSearchParams(location.search).has('demo') || getSettings().demo);
+// 非演示模式隐藏设置入口与 HUD，防止盲人误触跳出页面中断摄像头与导航
+updateHudVisibility();
 talk.addEventListener('click', () => {
   if (!started) return start();
   if (!listener) return say('noSpeech');
@@ -48,7 +111,7 @@ async function start() {
   unlockAudio();
   show('Starting…');
 
-  // Keep the screen on: a locked phone stops the camera and hazard alerts. The lock drops when the tab is hidden, so re-take it.
+  // 防止锁屏中断摄像头与危险检测；页面重新可见时自动续锁
   const keepAwake = () => navigator.wakeLock?.request('screen').catch((e) => console.warn('wake lock:', e.message));
   keepAwake();
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && keepAwake());
@@ -59,7 +122,10 @@ async function start() {
       video.srcObject = stream;
       return video.play();
     })
-    .then(() => (startPathCheck(video, onPathAlert), startHazards(video, onHazard))) // walkway check runs even if the on-phone detector fails to load
+    .then(() => (
+      startPathCheck(video, onPathAlert),
+      startHazards(video, onHazard, { onRadar: onRadarUpdate, onMetrics })
+    )) // 即使离线模型加载失败，云端路面检测仍可独立运行
     .then(() => (say('ready', {}, 2), show('Tap to speak')))
     .catch((e) => (console.error(e), say('noCamera', {}, 2)));
 
@@ -74,9 +140,8 @@ async function start() {
 
   navigator.geolocation?.watchPosition(
     (p) => {
-      if (demo) return; // demo mode owns the position
+      if (demo) return; // 演示模式下位置由模拟路线接管
       here = { lat: p.coords.latitude, lon: p.coords.longitude };
-      // Fallback when there is no compass: walking direction from GPS.
       if (!compassSeen && Number.isFinite(p.coords.heading)) heading = p.coords.heading;
       onArrival(routeOnPosition(here));
     },
@@ -85,11 +150,20 @@ async function start() {
   );
 
   addEventListener('offline', () => say('offline', {}, 2));
-  if (new URLSearchParams(location.search).has('demo') || getSettings().demo) toggleDemo();
+  if (isDemoQuery()) toggleDemo();
 }
 
 function onHazard(h) {
-  beep(880, 150);
+  const pan = h.pan ?? 0;
+  if (h.type === 'head') {
+    playRadarPulse(pan, 'head', 1);
+    navigator.vibrate?.([120, 60, 120]);
+    const text = t(lang(), h.side);
+    speak(text, 1);
+    show(text);
+    return;
+  }
+  playRadarPulse(pan, h.type === 'vehicle' ? 'vehicle' : 'ground', 1);
   navigator.vibrate?.(200);
   const label = t(lang(), h.label === 'vehicle' ? 'vehicle_generic' : h.label);
   const text = h.type === 'vehicle' ? t(lang(), 'vehicle', { label }) : t(lang(), 'obstacle');
@@ -97,9 +171,9 @@ function onHazard(h) {
   show(text);
 }
 
-// Walkway alert from the cloud check: a lower beep than the on-phone hazard beep, so the two are told apart.
+// 云端路面危险提醒（坑洞/水沟/断头路）：带左右耳立体声声像 + 低频提示音
 function onPathAlert({ key, side }) {
-  beep(520, 250);
+  beep(520, 250, sideToPan(side));
   navigator.vibrate?.([100, 80, 100]);
   const text = t(lang(), key, { side: t(lang(), side) });
   speak(text, 1);
@@ -122,6 +196,7 @@ async function handle(text) {
         stopRoute();
         demo?.stop();
         demo = null;
+        updateHudVisibility();
         return say('routeStopped', {}, 2);
       case 'entrance':
         return findEntrance(awaitingEntrance);
@@ -169,7 +244,7 @@ function findEntrance(place) {
   startEntrance(video, place);
 }
 
-// Far layer: map + GPS + compass (BUILD_SPEC §10).
+// 周边探索：地图 + GPS + 指南针（BUILD_SPEC §10）
 async function around() {
   if (!here) return say('noLocation');
   const res = await fetch(`/api/places?lat=${here.lat}&lon=${here.lon}`, { signal: AbortSignal.timeout(10000) });
@@ -188,12 +263,13 @@ async function around() {
   speak(t(lang(), 'mapPrefix') + parts.join(' '), 3);
 }
 
-// Hidden switch: ?demo=1, the setting, or triple-tap the top-left corner.
+// 隐藏演示开关：?demo=1、设置项，或三连击左上角
 async function toggleDemo() {
   if (demo) {
     demo.stop();
     demo = null;
     stopRoute();
+    updateHudVisibility();
     return say('routeStopped', {}, 2);
   }
   say('demo', {}, 2);
@@ -204,6 +280,7 @@ async function toggleDemo() {
       onArrival(routeOnPosition(p));
     },
   );
+  updateHudVisibility();
 }
 
 let cornerTaps = [];
@@ -214,6 +291,6 @@ $('corner').addEventListener('click', (e) => {
   if (cornerTaps.length < 3) return;
   cornerTaps = [];
   if (started) return toggleDemo();
-  const auto = new URLSearchParams(location.search).has('demo') || getSettings().demo; // start() already turns demo on
+  const auto = isDemoQuery(); // start() 已会自动开启 demo
   start().then(() => auto || toggleDemo());
 });

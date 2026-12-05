@@ -1,10 +1,14 @@
-// Every spoken phrase, English + Chinese + Malay (BUILD_SPEC §13). Chinese: have a native speaker check before the demo.
+// 所有语音提示词（英文 + 中文 + 马来文，BUILD_SPEC §13；新增键必须三语同步补全）
 export const STRINGS = {
   en: {
     start: 'Tap anywhere to start.',
-    ready: 'Ready. Hazard alerts on.',
+    ready: 'Ready. Hazard and walkway alerts on.',
     obstacle: 'Obstacle ahead.',
     vehicle: 'Stop. {label} ahead.',
+    // 头部高度盲杖死角提醒（3D 立体声 + 短语速报）
+    headLeft: 'Head left, duck.',
+    headRight: 'Head right, duck.',
+    headAhead: 'Head height ahead, duck.',
     car: 'Car', motorbike: 'Motorbike', vehicle_generic: 'Vehicle', bicycle: 'Bicycle',
     arrived: "You've arrived near {place}. Want me to find the entrance?",
     offline: 'Offline. Hazard alerts still on. Questions unavailable.',
@@ -27,7 +31,7 @@ export const STRINGS = {
     noRepeat: 'Nothing to repeat yet.',
     noSpeech: 'Speech recognition is not available in this browser. Please use Chrome.',
     noCamera: 'Camera or hazard detector failed. Hazard alerts are off.',
-    // Walkway check (src/pathcheck.js)
+    // 路面云端检测（src/pathcheck.js）
     pathHole: 'Careful. Hole {side}.',
     pathDrain: 'Careful. Open drain {side}.',
     pathEnd: 'Careful. Walkway ends {side}.',
@@ -36,20 +40,23 @@ export const STRINGS = {
     sideLeft: 'on your left', sideAhead: 'ahead', sideRight: 'on your right',
     pathOn: 'Walkway check on.',
     pathOff: 'Walkway check off.',
-    // Pre-departure briefing (src/briefing.js)
+    // 出发前路线简报（src/briefing.js）
     briefWalk: 'About {m} metres, roughly a {min}-minute walk. Turns: {turns}.',
     briefRoad: 'About {m} metres are along a road with no footpath on the map. Keep to the edge.',
     briefSteps: 'There are steps on the way.',
     briefUnpaved: 'About {m} metres are unpaved or uneven.',
     briefSteep: 'There is a steep slope.',
-    briefCaveat: 'The map may miss holes and drains. Say "walkway check on" to have me watch for them.',
+    briefCaveat: 'The map may miss holes and drains, so the walkway check stays on.',
     briefNoDetail: 'The map has no footpath details for this route.',
   },
   zh: {
     start: '轻触屏幕任意位置开始。',
-    ready: '准备好了。危险提醒已开启。',
+    ready: '准备好了。危险和路面提醒已开启。',
     obstacle: '前方有障碍物。',
     vehicle: '停！前方有{label}。',
+    headLeft: '小心！左上方有障碍物。',
+    headRight: '小心！右上方有障碍物。',
+    headAhead: '小心！头部前方有障碍物。',
     car: '汽车', motorbike: '摩托车', vehicle_generic: '车辆', bicycle: '自行车',
     arrived: '您已到达{place}附近。需要我帮您找入口吗？',
     offline: '已离线。危险提醒仍开启，暂时无法提问。',
@@ -85,15 +92,17 @@ export const STRINGS = {
     briefSteps: '途中有台阶。',
     briefUnpaved: '约{m}米路面不平或没有铺好。',
     briefSteep: '途中有陡坡。',
-    briefCaveat: '地图可能漏掉坑洞和水沟。说“开启路面检测”，我会帮您留意。',
+    briefCaveat: '地图可能漏掉坑洞和水沟，路面检测会一直开着。',
     briefNoDetail: '地图上没有这条路线的人行道资料。',
   },
-  // Malay: have a native speaker check before the demo.
   ms: {
     start: 'Sentuh mana-mana bahagian skrin untuk mula.',
-    ready: 'Sedia. Amaran bahaya dihidupkan.',
+    ready: 'Sedia. Amaran bahaya dan laluan dihidupkan.',
     obstacle: 'Ada halangan di depan.',
     vehicle: 'Berhenti! Ada {label} di depan.',
+    headLeft: 'Awas kepala kiri.',
+    headRight: 'Awas kepala kanan.',
+    headAhead: 'Awas halangan paras kepala.',
     car: 'kereta', motorbike: 'motosikal', vehicle_generic: 'kenderaan', bicycle: 'basikal',
     arrived: 'Anda sudah sampai berhampiran {place}. Nak saya carikan pintu masuk?',
     offline: 'Tiada internet. Amaran bahaya masih aktif. Soalan tidak dapat dijawab.',
@@ -129,7 +138,7 @@ export const STRINGS = {
     briefSteps: 'Ada anak tangga dalam perjalanan.',
     briefUnpaved: 'Kira-kira {m} meter jalan tidak berturap atau tidak rata.',
     briefSteep: 'Ada cerun yang curam.',
-    briefCaveat: 'Peta mungkin tidak tunjuk lubang dan longkang. Sebut "hidupkan semakan laluan" untuk saya pantau.',
+    briefCaveat: 'Peta mungkin tidak tunjuk lubang dan longkang, jadi semakan laluan kekal hidup.',
     briefNoDetail: 'Peta tiada maklumat laluan pejalan kaki untuk laluan ini.',
   },
 };

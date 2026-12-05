@@ -1,11 +1,11 @@
-// Netlify adapter: serves /api/* by running the handlers in api/*.js unchanged
-// (they use the Vercel-style req.query / req.body / res.status().json() shape, same as dev-server.js).
+// Netlify 适配器：统一将 /api/* 路由到 api/*.js 处理函数（与 dev-server.js 接口一致）
 import vision from '../../api/vision.js';
 import route from '../../api/route.js';
 import geocode from '../../api/geocode.js';
 import places from '../../api/places.js';
+import tts from '../../api/tts.js';
 
-const HANDLERS = { vision, route, geocode, places };
+const HANDLERS = { vision, route, geocode, places, tts };
 
 export default async (request) => {
   const url = new URL(request.url);
