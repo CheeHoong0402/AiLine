@@ -23,7 +23,7 @@ test('geo: camera heading with phone upright', () => {
   assert.equal(cameraHeading(0, 0, 0), null); // flat: camera points at the ground
 });
 
-const det = (name, x, y, w, h) => ({ boundingBox: { originX: x, originY: y, width: w, height: h }, categories: [{ categoryName: name, score: 0.9 }] });
+const det = (name, x, y, w, h, score = 0.9) => ({ boundingBox: { originX: x, originY: y, width: w, height: h }, categories: [{ categoryName: name, score }] });
 
 test('hazards: close person in the middle is an obstacle, with 5 s cooldown', () => {
   const check = createHazardChecker();
@@ -66,33 +66,41 @@ test('radar: harmless far background objects stay silent and count toward silenc
 
 test('radar: stereo pan maps left, center and right accurately', () => {
   const radar = createSpatialRadar();
-  // 左侧头部悬空障碍 -> pan = -0.95
-  const left = radar([det('potted plant', 20, 30, 200, 160)], 640, 480, 0);
+  // 通道偏左的头部悬空障碍 -> pan = -0.95（cx = 200/640 = 0.3125，在 headBand 0.56 内且 < leftCut 0.34）
+  const left = radar([det('potted plant', 100, 15, 200, 200)], 640, 480, 0);
   assert.equal(left.pulse.kind, 'head');
   assert.equal(left.pulse.pan, -0.95);
   // 中间地面障碍 -> pan = 0
   const center = radar([det('person', 240, 180, 160, 260)], 640, 480, 100);
   assert.equal(center.pulse.kind, 'ground');
   assert.equal(center.pulse.pan, 0);
-  // 右侧头部悬空障碍 -> pan = +0.95
-  const right = radar([det('traffic light', 420, 20, 200, 160)], 640, 480, 200);
+  // 通道偏右的头部悬空障碍 -> pan = +0.95（cx = 440/640 = 0.6875，在 headBand 0.56 内且 > rightCut 0.66）
+  const right = radar([det('traffic light', 340, 15, 200, 200)], 640, 480, 200);
   assert.equal(right.pulse.kind, 'head');
   assert.equal(right.pulse.pan, 0.95);
 });
 
-test('radar: head-height close hazard triggers voice alert with 5 s cooldown', () => {
+test('radar: head-height alert only fires for close, confirmed overhead hazards in path', () => {
   const radar = createSpatialRadar();
-  const awning = det('umbrella', 20, 20, 260, 200); // 左上方大面积悬空物（面积 ~16.9%）
-  const first = radar([awning], 640, 480, 0);
-  assert.deepEqual(first.headHazard, { pan: -0.95, side: 'headLeft' });
-  assert.equal(radar([awning], 640, 480, 1000).headHazard, null); // 5 秒冷却内不重复
-  assert.deepEqual(radar([awning], 640, 480, 6000).headHazard, { pan: -0.95, side: 'headLeft' });
+  // 正前方贴近低垂遮阳棚（面积 360*220 / 307200 = 25.8%，顶部 y=10）
+  const awning = det('umbrella', 140, 10, 360, 220);
+  // 第 1 帧不播报（防止单帧闪烁误报）
+  assert.equal(radar([awning], 640, 480, 0).headHazard, null);
+  // 连续第 2 帧确认后才播报
+  assert.deepEqual(radar([awning], 640, 480, 200).headHazard, { pan: 0, side: 'headAhead' });
+  // 8 秒冷却内不重复
+  assert.equal(radar([awning], 640, 480, 5000).headHazard, null);
+  assert.deepEqual(radar([awning], 640, 480, 8300).headHazard, { pan: 0, side: 'headAhead' });
 
-  // 站立行人即使处于画面中上部也绝不能误判为“头部悬空障碍（请低头）”
+  // 室内非悬空危险物（如电视/瓶子/行人）、侧墙远处物体、低置信度检测均不触发头部警报
+  const tv = det('tv', 140, 10, 360, 220);
+  const sideWallSign = det('stop sign', 0, 10, 160, 220); // 偏离行走通道
+  const lowConfAwning = det('umbrella', 140, 10, 360, 220, 0.45);
   const standingPerson = det('person', 220, 60, 180, 260);
-  const resPerson = radar([standingPerson], 640, 480, 12000);
-  assert.equal(resPerson.pulse.kind, 'ground');
-  assert.equal(resPerson.headHazard, null);
+  for (const harmless of [tv, sideWallSign, lowConfAwning, standingPerson]) {
+    radar([harmless], 640, 480, 20000);
+    assert.equal(radar([harmless], 640, 480, 20200).headHazard, null);
+  }
 });
 
 test('radar: closer obstacle speeds up pulse interval and vehicle wins priority', () => {
