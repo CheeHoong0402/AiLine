@@ -42,7 +42,7 @@ A **web app** that runs in **Chrome on an Android phone**, hung on the user's **
 | Part | Choice |
 |---|---|
 | Front end | Plain HTML + vanilla JavaScript (ES modules). No framework. |
-| Hosting | Free HTTPS hosting with server functions (Vercel: static files + `/api/*.js`). **HTTPS from day one**: phone browsers only allow camera access over HTTPS. |
+| Hosting | Free HTTPS hosting with server functions (Netlify: static files + `netlify/functions/api.mjs`, which runs the `api/*.js` handlers). **HTTPS from day one**: phone browsers only allow camera access over HTTPS. |
 | On-phone hazard detection | MediaPipe Tasks Vision `ObjectDetector` (EfficientDet-Lite0, COCO classes), `runningMode: "VIDEO"`, in the browser. |
 | Cloud vision (questions) | ILMU API, model **`ilmu-vision-v1.3`**, OpenAI-compatible, base URL `https://api.ilmu.ai/v1`, `sk-…` key. Called **only from the server function**. Backup if the hour-1 test fails: Claude Haiku 5.5 (`claude-haiku-5-5`), via a separate Anthropic key and the official Anthropic SDK (not an OpenAI shim). |
 | Routing + geocoding | OpenRouteService (OSM-based), `foot-walking` profile. Free API key, called from a server function. |

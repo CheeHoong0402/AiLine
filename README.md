@@ -18,15 +18,16 @@ npm test                  # logic tests (geo, hazard rules, commands, strings)
 
 Needs Node 22+. There are no dependencies to install: MediaPipe loads from a CDN.
 
-Desktop `localhost` counts as a secure origin, so the camera works there. **Phones need HTTPS**, so test on the phone through a Vercel deployment.
+Desktop `localhost` counts as a secure origin, so the camera works there. **Phones need HTTPS**, so test on the phone through the Netlify deployment.
 
-## Deploy (Vercel, free)
+## Deploy (Netlify, free)
 
-1. Import this GitHub repo in Vercel. No framework, no build command.
-2. Add the environment variables from `.env.example` in Project Settings.
-3. Open the HTTPS URL in Chrome on Android.
+1. In Netlify: **Add new site → Import an existing project → GitHub → AiLine**. Leave the build command empty. `netlify.toml` already sets publish = `.` and the functions folder.
+2. **Site configuration → Environment variables:** add `ILMU_API_KEY` (and `ORS_API_KEY`, and optionally `GOOGLE_MAPS_API_KEY`). Then **Deploys → Trigger deploy** so the function picks them up.
+3. Open the `https://<name>.netlify.app` URL in Chrome on Android.
 
-`api/*.js` become server functions automatically. Everything else is served as static files.
+`netlify/functions/api.mjs` serves `/api/*` by running the handlers in `api/*.js`. Every push to `main` redeploys.
+(The `api/*.js` handlers are Vercel-style, so Vercel also works with no changes.)
 
 ## Using it
 
@@ -50,7 +51,8 @@ Desktop `localhost` counts as a secure origin, so the camera works there. **Phon
 | `src/demo.js`, `demo-route.json` | §11 | Simulated walk |
 | `src/strings.js` | §13 | Every spoken phrase, EN + ZH |
 | `src/main.js` | §14 | Startup + wiring |
-| `dev-server.js` | n/a | Local server that mimics Vercel functions |
+| `dev-server.js` | n/a | Local server that mimics the server functions |
+| `netlify/functions/api.mjs`, `netlify.toml` | §3 | Netlify hosting: serves `/api/*` |
 
 ## Before the demo
 

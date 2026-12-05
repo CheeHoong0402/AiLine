@@ -1,0 +1,10 @@
+# Plain static site + one function (netlify/functions/api.mjs) that serves /api/*. No build step.
+[build]
+  publish = "."
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
