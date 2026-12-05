@@ -1,7 +1,8 @@
+// 单元测试：保留全部原有测试并新增 3D 立体声雷达、头部危险与方位声道测试
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { distance, bearing, clockPosition, cameraHeading } from '../src/geo.js';
-import { createHazardChecker } from '../src/hazard-rules.js';
+import { createHazardChecker, createSpatialRadar, sideToPan } from '../src/hazard-rules.js';
 import { matchCommand } from '../src/commands.js';
 import { t, STRINGS } from '../src/strings.js';
 
@@ -47,6 +48,63 @@ test('hazards: growing vehicle is approaching', () => {
   const check = createHazardChecker();
   assert.equal(check([det('car', 280, 200, 80, 60)], 640, 480, 0), null); // small, not yet growing
   assert.deepEqual(check([det('car', 270, 190, 100, 75)], 640, 480, 400), { type: 'vehicle', label: 'car' });
+});
+
+test('radar: harmless far background objects stay silent and count toward silence ratio', () => {
+  const radar = createSpatialRadar();
+  const res = radar(
+    [det('chair', 30, 260, 60, 80), det('person', 540, 220, 50, 90)],
+    640,
+    480,
+    0,
+  );
+  assert.equal(res.pulse, null);
+  assert.equal(res.headHazard, null);
+  assert.equal(res.silencedCount, 2);
+  assert.equal(res.totalCount, 2);
+});
+
+test('radar: stereo pan maps left, center and right accurately', () => {
+  const radar = createSpatialRadar();
+  // 左侧头部悬空障碍 -> pan = -0.95
+  const left = radar([det('potted plant', 20, 30, 200, 160)], 640, 480, 0);
+  assert.equal(left.pulse.kind, 'head');
+  assert.equal(left.pulse.pan, -0.95);
+  // 中间地面障碍 -> pan = 0
+  const center = radar([det('person', 240, 180, 160, 260)], 640, 480, 100);
+  assert.equal(center.pulse.kind, 'ground');
+  assert.equal(center.pulse.pan, 0);
+  // 右侧头部悬空障碍 -> pan = +0.95
+  const right = radar([det('traffic light', 420, 20, 200, 160)], 640, 480, 200);
+  assert.equal(right.pulse.kind, 'head');
+  assert.equal(right.pulse.pan, 0.95);
+});
+
+test('radar: head-height close hazard triggers voice alert with 5 s cooldown', () => {
+  const radar = createSpatialRadar();
+  const awning = det('umbrella', 20, 20, 260, 200); // 左上方大面积悬空物（面积 ~16.9%）
+  const first = radar([awning], 640, 480, 0);
+  assert.deepEqual(first.headHazard, { pan: -0.95, side: 'headLeft' });
+  assert.equal(radar([awning], 640, 480, 1000).headHazard, null); // 5 秒冷却内不重复
+  assert.deepEqual(radar([awning], 640, 480, 6000).headHazard, { pan: -0.95, side: 'headLeft' });
+});
+
+test('radar: closer obstacle speeds up pulse interval and vehicle wins priority', () => {
+  const radar = createSpatialRadar();
+  const mid = radar([det('person', 250, 220, 130, 200)], 640, 480, 0);
+  const close = radar([det('person', 200, 130, 240, 340)], 640, 480, 100);
+  assert.ok(close.pulse.intervalMs < mid.pulse.intervalMs);
+
+  const mixed = radar(
+    [det('umbrella', 20, 20, 220, 170), det('motorcycle', 220, 180, 200, 200)],
+    640,
+    480,
+    200,
+  );
+  assert.equal(mixed.pulse.kind, 'vehicle');
+  assert.equal(sideToPan('sideLeft'), -0.95);
+  assert.equal(sideToPan('sideRight'), 0.95);
+  assert.equal(sideToPan('sideAhead'), 0);
 });
 
 test('commands', () => {
