@@ -65,3 +65,11 @@ Desktop `localhost` counts as a secure origin, so the camera works there. **Phon
 - **Replace `demo-route.json`:** it's a 100 m placeholder. With `ORS_API_KEY` in `.env`: `node --env-file=.env scripts/make-demo-route.mjs <fromLat,fromLon> <toLat,toLon> "<destination name>"`. (Tests use their own copy in `tests/fixtures/`.)
 - **Tune the hazard thresholds** in `src/hazard-rules.js` with the phone in the chest mount, until "Obstacle ahead" fires 10/10.
 - Have a native speaker check the Chinese phrases in `src/strings.js`.
+
+## Walkway check: on-phone model first, cloud fallback
+`src/pathcheck.js` first loads an on-phone model (`src/localpath.js`, files in `models/walkway/`, ~144 MB, cached by `sw.js` after the first load).
+It checks for **stairs and holes** every 1.5 s, offline and with no ILMU credit. If the model can't load, errors, or a check takes
+over 2.5 s three times in a row, the app switches to the cloud check (holes, drains, walkway ending, blocked, steps) automatically.
+The model is a research prototype under Apple's research-only licence: see `models/walkway/README.md`.
+Phone test before relying on it: open the deploy, watch the console for `local walkway model ready ... (webgpu|wasm)` and any
+`too slow` / `failed, using cloud` line, and walk down stairs.
