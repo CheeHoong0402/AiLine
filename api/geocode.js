@@ -1,5 +1,7 @@
 // GET ?text=&lat=&lon= -> { name, lat, lon } of the best match within 3 km, or null.
-// Takes ORS's first (most relevant) result: sorting by distance picked the nearest of any fuzzy match.
+// The first result decides WHAT (its name); the nearest result with that same name decides WHERE.
+// So "7-Eleven" gives the closest branch, and "Bukit Jalil LRT" stays the station, not the nearer school.
+import { distance } from '../src/geo.js';
 
 export default async function handler(req, res) {
   const { text } = req.query;
@@ -22,13 +24,15 @@ export default async function handler(req, res) {
     size: 5,
   });
   try {
-    const r = await fetch(`https://api.openrouteservice.org/geocode/search?${q}`, { signal: AbortSignal.timeout(8000) });
+    const r = await fetch(`https://api.heigit.org/pelias/v1/search?${q}` /* api.openrouteservice.org is gone (410) since 2026-11-24 */, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) {
       console.error('ORS geocode error', r.status);
       return res.status(502).json({ error: 'geocode request failed' });
     }
-    const f = (await r.json()).features?.[0];
-    return res.status(200).json(f ? { name: f.properties.name, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] } : null);
+    const all = ((await r.json()).features ?? []).map((f) => ({ name: f.properties.name, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
+    const same = all.filter((p) => p.name?.toLowerCase() === all[0]?.name?.toLowerCase());
+    const here = { lat, lon };
+    return res.status(200).json(same.sort((a, b) => distance(here, a) - distance(here, b))[0] ?? null);
   } catch (e) {
     console.error('ORS geocode failed:', e.name);
     return res.status(502).json({ error: 'geocode request failed' });

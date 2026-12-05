@@ -1,34 +1,374 @@
 {
-  "_note": "PLACEHOLDER route in OpenRouteService GeoJSON shape (100 m: north 60 m, right 40 m). Replace with a real saved ORS response for your demo location - see README.",
-  "destination": "7-Eleven",
-  "type": "FeatureCollection",
-  "features": [
-    {
-      "type": "Feature",
-      "properties": {
-        "segments": [
-          {
-            "distance": 100,
-            "duration": 83,
-            "steps": [
-              { "distance": 60, "duration": 50, "type": 11, "instruction": "Head north", "name": "-", "way_points": [0, 2] },
-              { "distance": 40, "duration": 33, "type": 1, "instruction": "Turn right", "name": "-", "way_points": [2, 4] },
-              { "distance": 0, "duration": 0, "type": 10, "instruction": "Arrive at 7-Eleven, on the left", "name": "-", "way_points": [4, 4] }
-            ]
-          }
-        ],
-        "summary": { "distance": 100, "duration": 83 }
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [101.654, 3.12],
-          [101.654, 3.12027],
-          [101.654, 3.12054],
-          [101.65418, 3.12054],
-          [101.65436, 3.12054]
+ "bbox": [
+  101.699002,
+  3.054794,
+  101.704189,
+  3.055488
+ ],
+ "features": [
+  {
+   "bbox": [
+    101.699002,
+    3.054794,
+    101.704189,
+    3.055488
+   ],
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      101.699655,
+      3.055175
+     ],
+     [
+      101.699613,
+      3.05519
+     ],
+     [
+      101.69958,
+      3.055182
+     ],
+     [
+      101.699407,
+      3.055006
+     ],
+     [
+      101.699289,
+      3.055219
+     ],
+     [
+      101.699204,
+      3.055281
+     ],
+     [
+      101.699108,
+      3.055488
+     ],
+     [
+      101.699002,
+      3.055426
+     ],
+     [
+      101.699208,
+      3.054949
+     ],
+     [
+      101.699266,
+      3.054813
+     ],
+     [
+      101.699851,
+      3.054848
+     ],
+     [
+      101.700014,
+      3.054859
+     ],
+     [
+      101.700867,
+      3.054911
+     ],
+     [
+      101.700915,
+      3.054825
+     ],
+     [
+      101.701009,
+      3.054794
+     ],
+     [
+      101.70107,
+      3.054812
+     ],
+     [
+      101.701117,
+      3.054855
+     ],
+     [
+      101.70114,
+      3.054948
+     ],
+     [
+      101.702086,
+      3.055017
+     ],
+     [
+      101.703268,
+      3.055107
+     ],
+     [
+      101.70366,
+      3.055137
+     ],
+     [
+      101.70384,
+      3.055151
+     ],
+     [
+      101.70387,
+      3.055153
+     ],
+     [
+      101.703948,
+      3.055159
+     ],
+     [
+      101.703957,
+      3.055018
+     ],
+     [
+      101.703982,
+      3.055
+     ],
+     [
+      101.704189,
+      3.055021
+     ]
+    ]
+   },
+   "properties": {
+    "segments": [
+     {
+      "distance": 767.8,
+      "duration": 552.8,
+      "steps": [
+       {
+        "distance": 36.1,
+        "duration": 26,
+        "instruction": "Head west",
+        "name": "-",
+        "type": 11,
+        "way_points": [
+         0,
+         3
         ]
-      }
-    }
-  ]
+       },
+       {
+        "distance": 64.1,
+        "duration": 46.1,
+        "instruction": "Turn sharp right",
+        "name": "-",
+        "type": 3,
+        "way_points": [
+         3,
+         6
+        ]
+       },
+       {
+        "distance": 13.6,
+        "duration": 9.8,
+        "instruction": "Turn left",
+        "name": "-",
+        "type": 0,
+        "way_points": [
+         6,
+         7
+        ]
+       },
+       {
+        "distance": 74.2,
+        "duration": 53.4,
+        "instruction": "Turn left onto Jalan Technologi 4",
+        "name": "Jalan Technologi 4",
+        "type": 0,
+        "way_points": [
+         7,
+         9
+        ]
+       },
+       {
+        "distance": 178.1,
+        "duration": 128.2,
+        "instruction": "Turn left onto Jalan Teknologi 5",
+        "name": "Jalan Teknologi 5",
+        "type": 0,
+        "way_points": [
+         9,
+         12
+        ]
+       },
+       {
+        "distance": 46.7,
+        "duration": 33.6,
+        "exit_number": 2,
+        "instruction": "Enter the roundabout and take the 2nd exit onto Jalan Teknologi 8",
+        "name": "Jalan Teknologi 8",
+        "type": 7,
+        "way_points": [
+         12,
+         17
+        ]
+       },
+       {
+        "distance": 312.7,
+        "duration": 225.1,
+        "instruction": "Continue straight onto Jalan Teknologi 8",
+        "name": "Jalan Teknologi 8",
+        "type": 6,
+        "way_points": [
+         17,
+         23
+        ]
+       },
+       {
+        "distance": 42.4,
+        "duration": 30.5,
+        "instruction": "Turn right",
+        "name": "-",
+        "type": 1,
+        "way_points": [
+         23,
+         26
+        ]
+       },
+       {
+        "distance": 0,
+        "duration": 0,
+        "instruction": "Arrive at your destination, on the right",
+        "name": "-",
+        "type": 10,
+        "way_points": [
+         26,
+         26
+        ]
+       }
+      ]
+     }
+    ],
+    "extras": {
+     "waytype": {
+      "summary": [
+       {
+        "value": 2,
+        "distance": 611.6,
+        "amount": 79.65
+       },
+       {
+        "value": 3,
+        "distance": 156.2,
+        "amount": 20.35
+       }
+      ],
+      "values": [
+       [
+        0,
+        7,
+        3
+       ],
+       [
+        7,
+        23,
+        2
+       ],
+       [
+        23,
+        26,
+        3
+       ]
+      ]
+     },
+     "surface": {
+      "summary": [
+       {
+        "value": 0,
+        "distance": 455.2,
+        "amount": 59.28
+       },
+       {
+        "value": 3,
+        "distance": 312.6,
+        "amount": 40.72
+       }
+      ],
+      "values": [
+       [
+        0,
+        17,
+        0
+       ],
+       [
+        17,
+        23,
+        3
+       ],
+       [
+        23,
+        26,
+        0
+       ]
+      ]
+     },
+     "steepness": {
+      "summary": [
+       {
+        "value": 0,
+        "distance": 767.8,
+        "amount": 100
+       }
+      ],
+      "values": [
+       [
+        0,
+        26,
+        0
+       ]
+      ]
+     }
+    },
+    "summary": {
+     "distance": 767.8,
+     "duration": 552.8
+    },
+    "warnings": [
+     {
+      "code": 4,
+      "message": "Extra info requested but not available: roadaccessrestrictions"
+     }
+    ],
+    "way_points": [
+     0,
+     26
+    ]
+   },
+   "type": "Feature"
+  }
+ ],
+ "metadata": {
+  "query": {
+   "coordinates": [
+    [
+     101.699928,
+     3.055609
+    ],
+    [
+     101.704202,
+     3.054896
+    ]
+   ],
+   "extra_info": [
+    "waytype",
+    "surface",
+    "steepness"
+   ],
+   "format": "geojson",
+   "language": "en",
+   "profile": "foot-walking",
+   "profileName": "foot-walking",
+   "units": "m"
+  },
+  "attribution": "openrouteservice.org | OpenStreetMap contributors",
+  "engine": {
+   "build_date": "2026-11-18T10:33:03Z",
+   "graph_date": "2026-11-23T01:03:39Z",
+   "osm_date": "2026-11-22T00:00:00Z",
+   "version": "10.1.1"
+  },
+  "service": "routing",
+  "system_message": "Please note that the URL api.openrouteservice.org has been deprecated. All information available at ask.openrouteservice.org",
+  "timestamp": 1796475939446
+ },
+ "type": "FeatureCollection",
+ "destination": "Starbucks",
+ "demoSpeed": 8,
+ "demoStartDelayMs": 12000
 }
