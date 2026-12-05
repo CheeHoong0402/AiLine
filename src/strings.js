@@ -2,7 +2,7 @@
 export const STRINGS = {
   en: {
     start: 'Tap anywhere to start.',
-    ready: 'Ready. Hazard and walkway alerts on.',
+    ready: 'Ready. Hazard alerts on.',
     obstacle: 'Obstacle ahead.',
     vehicle: 'Stop. {label} ahead.',
     car: 'Car', motorbike: 'Motorbike', vehicle_generic: 'Vehicle', bicycle: 'Bicycle',
@@ -42,12 +42,12 @@ export const STRINGS = {
     briefSteps: 'There are steps on the way.',
     briefUnpaved: 'About {m} metres are unpaved or uneven.',
     briefSteep: 'There is a steep slope.',
-    briefCaveat: 'The map may miss holes and drains, so the walkway check stays on.',
+    briefCaveat: 'The map may miss holes and drains. Say "walkway check on" to have me watch for them.',
     briefNoDetail: 'The map has no footpath details for this route.',
   },
   zh: {
     start: '轻触屏幕任意位置开始。',
-    ready: '准备好了。危险和路面提醒已开启。',
+    ready: '准备好了。危险提醒已开启。',
     obstacle: '前方有障碍物。',
     vehicle: '停！前方有{label}。',
     car: '汽车', motorbike: '摩托车', vehicle_generic: '车辆', bicycle: '自行车',
@@ -85,13 +85,13 @@ export const STRINGS = {
     briefSteps: '途中有台阶。',
     briefUnpaved: '约{m}米路面不平或没有铺好。',
     briefSteep: '途中有陡坡。',
-    briefCaveat: '地图可能漏掉坑洞和水沟，路面检测会一直开着。',
+    briefCaveat: '地图可能漏掉坑洞和水沟。说“开启路面检测”，我会帮您留意。',
     briefNoDetail: '地图上没有这条路线的人行道资料。',
   },
   // Malay: have a native speaker check before the demo.
   ms: {
     start: 'Sentuh mana-mana bahagian skrin untuk mula.',
-    ready: 'Sedia. Amaran bahaya dan laluan dihidupkan.',
+    ready: 'Sedia. Amaran bahaya dihidupkan.',
     obstacle: 'Ada halangan di depan.',
     vehicle: 'Berhenti! Ada {label} di depan.',
     car: 'kereta', motorbike: 'motosikal', vehicle_generic: 'kenderaan', bicycle: 'basikal',
@@ -129,7 +129,7 @@ export const STRINGS = {
     briefSteps: 'Ada anak tangga dalam perjalanan.',
     briefUnpaved: 'Kira-kira {m} meter jalan tidak berturap atau tidak rata.',
     briefSteep: 'Ada cerun yang curam.',
-    briefCaveat: 'Peta mungkin tidak tunjuk lubang dan longkang, jadi semakan laluan kekal hidup.',
+    briefCaveat: 'Peta mungkin tidak tunjuk lubang dan longkang. Sebut "hidupkan semakan laluan" untuk saya pantau.',
     briefNoDetail: 'Peta tiada maklumat laluan pejalan kaki untuk laluan ini.',
   },
 };

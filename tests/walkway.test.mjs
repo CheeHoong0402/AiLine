@@ -45,9 +45,9 @@ test('briefing: road, steps, unpaved, steep from ORS extras', () => {
   assert.deepEqual([f.roadM, f.hasSteps, f.unpavedM, f.steep], [64, true, 25, true]);
   const en = briefingText(f, 'en');
   assert.match(en, /About 60 metres are along a road with no footpath/);
-  assert.match(en, /steps on the way.*unpaved.*steep slope.*walkway check stays on/);
+  assert.match(en, /steps on the way.*unpaved.*steep slope.*walkway check on/);
   assert.match(briefingText(f, 'ms'), /tanpa laluan pejalan kaki/);
   // Nothing found on the map: still no reassurance, only the caveat.
   json.features[0].properties.extras = { waytype: { summary: [{ value: 7, distance: 100, amount: 100 }] } };
-  assert.equal(briefingText(routeFacts(json), 'en'), 'About 100 metres, roughly a 1-minute walk. Turns: 1. The map may miss holes and drains, so the walkway check stays on.');
+  assert.equal(briefingText(routeFacts(json), 'en'), 'About 100 metres, roughly a 1-minute walk. Turns: 1. The map may miss holes and drains. Say "walkway check on" to have me watch for them.');
 });
