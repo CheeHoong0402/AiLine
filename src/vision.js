@@ -37,5 +37,6 @@ export async function askVision(video, question) {
 }
 
 // Walkway check (src/pathcheck.js): returns the model's fixed code, e.g. "DRAIN LEFT" or "CLEAR".
-// Short timeout: a late answer describes a spot the walker has already passed.
-export const checkPath = (video) => post(video, { mode: 'path' }, 4000);
+// Timeout: a late answer describes a spot the walker has already passed. The live site answers in 1.3–2.4 s (measured 12-06,
+// local dev 0.3 s), plus the phone's upload: 4 s cut too many off, so 6 s.
+export const checkPath = (video) => post(video, { mode: 'path' }, 6000);

@@ -7,7 +7,7 @@ import { createListener } from './listen.js';
 import { askVision } from './vision.js';
 import { matchCommand } from './commands.js';
 import { startRoute, stopRoute, loadRoute, briefRoute, onPosition as routeOnPosition } from './route.js';
-import { startPathCheck } from './pathcheck.js';
+import { startPathCheck, pathStatus } from './pathcheck.js';
 import { startEntrance, stopEntrance } from './entrance.js';
 import { startDemo } from './demo.js';
 import { distance, bearing, clockPosition, cameraHeading } from './geo.js';
@@ -41,7 +41,7 @@ let detectedTotal = 0;
 let lastHudDraw = 0;
 
 function updateHudVisibility() {
-  const showDemoUi = Boolean(demo) || isDemoQuery();
+  const showDemoUi = Boolean(demo) || isDemoQuery() || new URLSearchParams(location.search).has('debug');
   $('settings').hidden = !showDemoUi;
   if (hud) hud.hidden = !showDemoUi;
 }
@@ -64,6 +64,7 @@ function onMetrics({ detectMs, silencedCount, totalCount, pulse }) {
     `Reflex: ${detectMs} ms (Offline)\n` +
     `Silenced Noise: ${silencedTotal}/${detectedTotal} (${ratio}%)\n` +
     `Status: ${alertLabel}\n` +
+    `Walkway (AI): ${pathStatus.text}${pathStatus.ms ? ` · ${(pathStatus.ms / 1000).toFixed(1)} s` : ''}\n` +
     `Queue: ${sp.mode} · ${sp.voice}`;
 }
 
