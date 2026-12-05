@@ -160,16 +160,33 @@ export function getSpeechState() {
   };
 }
 
-function speakLocal(item) {
+// Android Chrome sometimes swallows an utterance (often right after cancel()) and never fires onend/onerror.
+// Without these two guards the queue waited forever: alerts still showed on screen but were never spoken.
+function speakLocal(item, retried = false) {
   const { lang, rate } = getSettings();
   const u = new SpeechSynthesisUtterance(item.text);
   u.lang = SPEECH_LANG[lang] ?? 'en-US';
   u.rate = rate;
-  u.onend = u.onerror = () => {
+  let finished = false;
+  const done = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(started);
+    clearTimeout(longest);
     if (current !== item) return;
     current = null;
     pump();
   };
+  u.onend = u.onerror = done;
+  // Not speaking 0.6 s later = swallowed: say it once more.
+  const started = setTimeout(() => {
+    if (finished || retried || current !== item || synth.speaking || synth.pending) return;
+    finished = true;
+    clearTimeout(longest);
+    speakLocal(item, true);
+  }, 600);
+  // Never wait longer than the sentence could take (TUNE: ~100 ms per character covers rate 0.75).
+  const longest = setTimeout(done, 1500 + item.text.length * 100 / Math.min(1, rate || 1));
   synth.speak(u);
 }
 

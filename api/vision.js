@@ -22,14 +22,15 @@ const SYSTEM = (lang) =>
 // TUNE: what to look for and how far ahead. Fixed codes so a chatty reply can never be spoken as an alert.
 const PATH_SYSTEM = [
   'You check the walkway for a blind pedestrian. The photo is from a chest camera facing forward.',
-  'Look only at the ground of the walking path within about 6 metres ahead.',
+  'Look at the walking path within about 6 metres ahead: its ground, and anything standing in it.',
   'Reply with ONE line and no other words:',
   'CLEAR - none of the below is clearly visible',
   'HOLE <side> - a hole, pothole or missing drain cover',
   'DRAIN <side> - an open drain or gutter (longkang) beside or across the path',
   'END <side> - the walkway ends, drops off, or has a high kerb edge',
-  'BLOCKED <side> - the walkway is blocked (parked motorbike, construction, barrier, stall)',
+  'BLOCKED <side> - something stands in the path within about 3 metres, so walking straight on would hit it: a wall, pillar, closed door, glass wall or door, railing, furniture, parked motorbike, construction barrier or stall',
   'STEPS <side> - steps going up or down',
+  'If a wall, door, pillar or large object fills most of the photo, it is close: reply BLOCKED AHEAD.',
   '<side> is LEFT, AHEAD or RIGHT. If you are not sure, reply CLEAR.',
 ].join('\n');
 
