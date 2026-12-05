@@ -3,6 +3,9 @@
 
 export const VEHICLES = { car: 'car', motorcycle: 'motorbike', bus: 'vehicle', truck: 'vehicle', bicycle: 'bicycle' };
 
+// 站在地面上的人、动物与家具绝不应误判为“头部悬空障碍（请低头）”
+const NOT_OVERHEAD = new Set(['person', 'dog', 'cat', 'chair', 'couch', 'bench', 'suitcase', 'backpack', 'bed', 'dining table']);
+
 // 原有危险警报阈值（保持完全兼容，不破坏现有测试）
 export const THRESHOLDS = {
   vehicleBand: 0.6, // 车辆中心位于画面中间 60%
@@ -22,7 +25,7 @@ export const RADAR_THRESHOLDS = {
   vehicleMinArea: 0.06,
   headTopMax: 0.36, // 物体顶部在画面上方 36% 内
   headCenterMax: 0.56, // 物体中心在画面上半区（盲杖探不到的头肩高度）
-  headMaxHeight: 0.72, // 排除站满整屏的地面大物体
+  headBottomMax: 0.65, // 物体底边未触地，确保是真正的悬空障碍（招牌/遮阳棚/树枝）
   headMinArea: 0.085, // 头部雷达开始提示的最小面积
   headAlertArea: 0.16, // 头部语音紧急提示的最小面积
   groundBand: 0.66,
@@ -97,20 +100,28 @@ export function createSpatialRadar(t = RADAR_THRESHOLDS) {
     for (const d of detections) {
       const box = d.boundingBox;
       if (!box) continue;
+      const name = d.categories?.[0]?.categoryName ?? '';
       const cx = (box.originX + box.width / 2) / W;
       const cy = (box.originY + box.height / 2) / H;
       const top = box.originY / H;
+      const bottom = (box.originY + box.height) / H;
       const hRatio = box.height / H;
       const area = (box.width * box.height) / (W * H);
       const pan = cx < t.leftCut ? -0.95 : cx > t.rightCut ? 0.95 : 0;
-      const isVehicle = Boolean(VEHICLES[d.categories?.[0]?.categoryName]);
+      const isVehicle = Boolean(VEHICLES[name]);
 
       let candidate = null;
       if (isVehicle && inBand(box, W, t.vehicleBand) && area >= t.vehicleMinArea) {
         const urgency = clamp((area - t.vehicleMinArea) / 0.2, 0.25, 1);
         candidate = { pan, kind: 'vehicle', urgency };
-      } else if (top < t.headTopMax && cy < t.headCenterMax && hRatio < t.headMaxHeight && area >= t.headMinArea) {
-        // 位于画面上半区的悬空物体（招牌/遮阳棚/树枝），盲杖无法触及
+      } else if (
+        !NOT_OVERHEAD.has(name) &&
+        top < t.headTopMax &&
+        cy < t.headCenterMax &&
+        bottom < t.headBottomMax &&
+        area >= t.headMinArea
+      ) {
+        // 真正悬空在上半区的物体（招牌/遮阳棚/树枝），盲杖无法触及且不会误报站立行人
         const urgency = clamp((area - t.headMinArea) / 0.18, 0.25, 1);
         candidate = { pan, kind: 'head', urgency };
         if (area >= t.headAlertArea && (!headCandidate || urgency > headCandidate.urgency)) {

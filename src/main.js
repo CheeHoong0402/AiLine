@@ -1,7 +1,7 @@
 // 应用入口、权限申请与模块串联（整屏即为单一大按钮，BUILD_SPEC §14）
 import { getSettings, setSettings } from './settings.js';
 import { t } from './strings.js';
-import { speak, beep, playRadarPulse, getSpeechState, unlockAudio, repeatLast } from './speech.js';
+import { speak, beep, playRadarPulse, getSpeechState, muteForListening, unlockAudio, repeatLast } from './speech.js';
 import { startHazards } from './hazards.js';
 import { sideToPan } from './hazard-rules.js';
 import { createListener } from './listen.js';
@@ -23,6 +23,11 @@ const lang = () => getSettings().lang;
 const say = (key, vars, priority = 3) => speak(t(lang(), key, vars), priority);
 const show = (text) => (status.textContent = text);
 const isDemoQuery = () => new URLSearchParams(location.search).has('demo') || getSettings().demo;
+
+// 注册离线缓存 Service Worker：在开演前打开一次即可缓存 MediaPipe WASM 与模型，现场断网照常探测
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('sw:', e.message));
+}
 
 let started = false;
 let listening = false; // 语音收音期间暂停雷达滴声，避免麦克风误拾提示音
@@ -92,7 +97,8 @@ function onMetrics({ detectMs, silencedCount, totalCount, pulse }) {
 }
 
 const listener = createListener({
-  onStart: () => ((listening = true), beep(1200, 80), show('Listening…')),
+  // 开始收音前立刻静音正在播报的导航/问答语音，防止麦克风录到 App 自己的声音
+  onStart: () => ((listening = true), muteForListening(), beep(1200, 80), show('Listening…')),
   onStop: () => ((listening = false), beep(500, 80), show('Tap to speak')),
   onText: handle,
 });
@@ -122,11 +128,16 @@ async function start() {
       video.srcObject = stream;
       return video.play();
     })
-    .then(() => (
-      startPathCheck(video, onPathAlert),
-      startHazards(video, onHazard, { onRadar: onRadarUpdate, onMetrics })
-    )) // 即使离线模型加载失败，云端路面检测仍可独立运行
-    .then(() => (say('ready', {}, 2), show('Tap to speak')))
+    .then(() => {
+      // 摄像头一就绪立即进入可交互状态，不让慢网速下载 MediaPipe 模型卡住 "Ready"
+      startPathCheck(video, onPathAlert);
+      say('ready', {}, 2);
+      show('Tap to speak');
+      startHazards(video, onHazard, { onRadar: onRadarUpdate, onMetrics }).catch((e) => {
+        console.error('hazard detector failed:', e);
+        say('noCamera', {}, 2);
+      });
+    })
     .catch((e) => (console.error(e), say('noCamera', {}, 2)));
 
   if (typeof DeviceOrientationEvent?.requestPermission === 'function') {
