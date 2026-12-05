@@ -12,7 +12,8 @@ export default async function handler(req, res) {
   try {
     // VERIFY against ORS docs: request shape and 'zh' instruction language.
     // Malay ('ms') gets English instructions: no Malay code is verified, and a bad code fails the whole request.
-    const r = await fetch('https://api.openrouteservice.org/v2/directions/foot-walking/geojson', {
+    // api.openrouteservice.org is gone (410) since 2026-11-24.
+    const r = await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson', {
       method: 'POST',
       headers: { Authorization: key, 'Content-Type': 'application/json', Accept: 'application/geo+json' },
       // extra_info feeds the pre-departure briefing (src/briefing.js): road vs footway vs steps, surface, slope.

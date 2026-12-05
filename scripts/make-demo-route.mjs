@@ -9,7 +9,7 @@ if (!from || !to || !destination) throw new Error('usage: make-demo-route.mjs <f
 const key = process.env.ORS_API_KEY;
 if (!key || key.startsWith('your-')) throw new Error('ORS_API_KEY is not set in .env');
 
-const r = await fetch('https://api.openrouteservice.org/v2/directions/foot-walking/geojson', {
+const r = await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson', {
   method: 'POST',
   headers: { Authorization: key, 'Content-Type': 'application/json', Accept: 'application/geo+json' },
   body: JSON.stringify({ coordinates: [point(from), point(to)], language: 'en', units: 'm', extra_info: ['waytype', 'surface', 'steepness'] }),
@@ -17,6 +17,8 @@ const r = await fetch('https://api.openrouteservice.org/v2/directions/foot-walki
 if (!r.ok) throw new Error(`ORS ${r.status}: ${(await r.text()).slice(0, 300)}`);
 const json = await r.json();
 json.destination = destination;
+json.demoStartDelayMs = 12000; // the briefing is spoken before the walk starts
+json.demoSpeed = 8; // m/s: a 768 m route plays in ~1.5 min. Set 1.2 for real walking pace.
 await writeFile(new URL('../demo-route.json', import.meta.url), JSON.stringify(json, null, 1));
 
 const p = json.features[0].properties;
