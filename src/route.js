@@ -11,6 +11,7 @@ const OFF_ROUTE_MS = 10000;
 
 let route = null; // { name, dest, path, steps, next, demo, offSince }
 const say = (key, vars) => speak(t(getSettings().lang, key, vars), 2);
+const nearestIndex = (p, path) => path.reduce((best, c, i) => (distance(p, c) < distance(p, path[best]) ? i : best), 0);
 
 async function getJSON(url, options) {
   const res = await fetch(url, { ...options, signal: AbortSignal.timeout(10000) });
@@ -32,7 +33,7 @@ export function loadRoute(geojson, name, demo = false) {
   const steps = f.properties.segments
     .flatMap((s) => s.steps)
     .filter((s) => s.type !== 10) // 10 = "arrive"; the arrival prompt replaces it
-    .map((s) => ({ at: path[s.way_points[0]], instruction: s.instruction }));
+    .map((s) => ({ at: path[s.way_points[0]], idx: s.way_points[0], instruction: s.instruction }));
   route = { name, dest: path.at(-1), path, steps, next: 0, demo, offSince: null };
 }
 
@@ -62,14 +63,20 @@ export function onPosition(p) {
     return name;
   }
 
-  const step = route.steps[route.next];
-  if (step) {
+  // A step is due when we are within ANNOUNCE_M of it, or when our nearest route point has reached it
+  // (GPS drift can keep us > ANNOUNCE_M away forever). If several are due, speak only the latest.
+  // shortcut: nearest vertex over the whole path; a route that doubles back on itself could jump ahead.
+  const near = nearestIndex(p, route.path);
+  let due = -1;
+  for (let i = route.next; i < route.steps.length; i++) {
+    if (route.steps[i].idx <= near || distance(p, route.steps[i].at) <= ANNOUNCE_M) due = i;
+  }
+  if (due >= 0) {
+    const step = route.steps[due];
     const d = distance(p, step.at);
-    if (d <= ANNOUNCE_M) {
-      const instr = lang === 'en' ? step.instruction[0].toLowerCase() + step.instruction.slice(1) : step.instruction;
-      speak(d > 5 ? t(lang, 'inMetres', { m: Math.round(d), instruction: instr }) : step.instruction, 2);
-      route.next++;
-    }
+    const instr = lang === 'en' ? step.instruction[0].toLowerCase() + step.instruction.slice(1) : step.instruction;
+    speak(d > 5 && d <= ANNOUNCE_M ? t(lang, 'inMetres', { m: Math.round(d), instruction: instr }) : step.instruction, 2);
+    route.next = due + 1;
   }
 
   if (route.demo || !navigator.onLine) return;
