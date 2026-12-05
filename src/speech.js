@@ -1,6 +1,6 @@
 // 优先级语音队列 + 3D 立体声倒车雷达提示音（BUILD_SPEC §6）
 // P1 = 危险警报（永远本地离线零延迟，立即打断一切）
-// P2 = 导航播报（打断普通问答），P3 = 场景问答（P2/P3 可选 ElevenLabs Bella 语音，失败自动秒退本地语音）
+// P2 = 导航播报（打断普通问答），P3 = 场景问答（P2/P3 通过已解锁的 AudioContext 播放 Bella，兼容 iOS/Android 零拦截）
 import { getSettings, SPEECH_LANG } from './settings.js';
 
 const synth = window.speechSynthesis;
@@ -11,10 +11,10 @@ let audio = null;
 
 // 云端 Bella 语音状态（若服务器未配置 ELEVENLABS_API_KEY 返回 503，本会话不再请求，避免浪费延迟）
 let cloudTtsAvailable = true;
-let activeAudioEl = null;
+let activeSource = null;
 let activeTtsAbort = null;
 
-// 必须在用户首次点击时触发，解锁浏览器音频权限
+// 必须在用户首次点击时触发，解锁浏览器音频权限（AudioContext 同时用于雷达音与 Bella 语音）
 export function unlockAudio() {
   audio ??= new (window.AudioContext || window.webkitAudioContext)();
   if (audio.state === 'suspended') audio.resume();
@@ -102,14 +102,27 @@ export function playRadarPulse(pan = 0, kind = 'ground', urgency = 0.5) {
   }
 }
 
-// 停止正在拉取或播放的云端音频（用于 P1 危险即时打断）
+// 停止正在拉取或播放的云端 AudioBuffer（用于 P1 危险即时打断或用户点击说话）
 function stopCloudAudio() {
   activeTtsAbort?.abort();
   activeTtsAbort = null;
-  if (activeAudioEl) {
-    activeAudioEl.pause();
-    activeAudioEl.src = '';
-    activeAudioEl = null;
+  if (activeSource) {
+    activeSource.onended = null;
+    try {
+      activeSource.stop();
+    } catch {
+      // 忽略已停止的缓冲源
+    }
+    activeSource = null;
+  }
+}
+
+// 用户点击开口提问时静音当前非紧急播报（P2/P3），避免手机麦克风录到自己的声音；P1 危险警报不受影响
+export function muteForListening() {
+  if (current && current.priority > 1) {
+    current = null;
+    stopCloudAudio();
+    synth.cancel();
   }
 }
 
@@ -160,8 +173,9 @@ function speakLocal(item) {
   synth.speak(u);
 }
 
-// 非紧急播报（P2/P3）尝试使用 ElevenLabs Bella，超时或离线自动回退本地语音
+// 非紧急播报（P2/P3）通过已解锁的 AudioContext 解码播放 ElevenLabs Bella，避免手机端自动播放拦截
 async function speakBellaOrLocal(item) {
+  if (!audio) return speakLocal(item);
   const ctrl = new AbortController();
   activeTtsAbort = ctrl;
   const timer = setTimeout(() => ctrl.abort(), 1500);
@@ -179,19 +193,26 @@ async function speakBellaOrLocal(item) {
       return;
     }
     if (!res.ok) throw new Error(`tts ${res.status}`);
-    const { audio: b64, mime = 'audio/mpeg' } = await res.json();
+    const { audio: b64 } = await res.json();
     if (current !== item || !b64) return;
 
-    const el = new Audio(`data:${mime};base64,${b64}`);
-    el.playbackRate = Math.max(0.75, Math.min(1.75, getSettings().rate || 1));
-    activeAudioEl = el;
-    el.onended = el.onerror = () => {
-      if (activeAudioEl === el) activeAudioEl = null;
+    if (audio.state === 'suspended') await audio.resume();
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const decoded = await audio.decodeAudioData(bytes.buffer.slice(0));
+    if (current !== item) return;
+
+    const src = audio.createBufferSource();
+    src.buffer = decoded;
+    src.playbackRate.value = Math.max(0.75, Math.min(1.75, getSettings().rate || 1));
+    src.connect(audio.destination);
+    activeSource = src;
+    src.onended = () => {
+      if (activeSource === src) activeSource = null;
       if (current !== item) return;
       current = null;
       pump();
     };
-    await el.play();
+    src.start(0);
   } catch {
     clearTimeout(timer);
     if (activeTtsAbort === ctrl) activeTtsAbort = null;

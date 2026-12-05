@@ -87,6 +87,12 @@ test('radar: head-height close hazard triggers voice alert with 5 s cooldown', (
   assert.deepEqual(first.headHazard, { pan: -0.95, side: 'headLeft' });
   assert.equal(radar([awning], 640, 480, 1000).headHazard, null); // 5 秒冷却内不重复
   assert.deepEqual(radar([awning], 640, 480, 6000).headHazard, { pan: -0.95, side: 'headLeft' });
+
+  // 站立行人即使处于画面中上部也绝不能误判为“头部悬空障碍（请低头）”
+  const standingPerson = det('person', 220, 60, 180, 260);
+  const resPerson = radar([standingPerson], 640, 480, 12000);
+  assert.equal(resPerson.pulse.kind, 'ground');
+  assert.equal(resPerson.headHazard, null);
 });
 
 test('radar: closer obstacle speeds up pulse interval and vehicle wins priority', () => {
