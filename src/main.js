@@ -34,6 +34,8 @@ const listener = createListener({
 });
 
 show(t(lang(), 'start'));
+// A blind user's tap on this link would leave the page and kill camera + route, so show it only in demo mode.
+$('settings').hidden = !(new URLSearchParams(location.search).has('demo') || getSettings().demo);
 talk.addEventListener('click', () => {
   if (!started) return start();
   if (!listener) return say('noSpeech');
@@ -44,6 +46,11 @@ async function start() {
   started = true;
   unlockAudio();
   show('Starting…');
+
+  // Keep the screen on: a locked phone stops the camera and hazard alerts. The lock drops when the tab is hidden, so re-take it.
+  const keepAwake = () => navigator.wakeLock?.request('screen').catch((e) => console.warn('wake lock:', e.message));
+  keepAwake();
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && keepAwake());
 
   navigator.mediaDevices
     .getUserMedia({ video: { facingMode: 'environment' }, audio: false })
