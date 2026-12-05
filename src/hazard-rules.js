@@ -12,8 +12,8 @@ export const THRESHOLDS = {
   vehicleArea: 0.25, // 车辆面积 >= 25% 视为贴近
   vehicleGrowth: 1.15, // 面积增长 >= 15% ...
   growthWindowMs: 500, // ... 在 0.5 秒内视为快速逼近
-  obstacleBand: 1 / 3, // 障碍物中心位于中间 1/3
-  obstacleHeight: 0.55, // 高度 >= 55% 视为贴近
+  obstacleBand: 0.6, // 障碍物中心位于中间 60%（原 1/3：人挡在正前方但中心略偏时漏报，会场实测 12-06）
+  obstacleHeight: 0.4, // 高度 >= 40% ≈ 竖屏约 2–3 米（原 55% 要到约 1 米才提醒，太迟）
   cooldownMs: 5000, // 同类语音警报冷却 5 秒
 };
 

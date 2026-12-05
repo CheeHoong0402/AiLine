@@ -39,6 +39,13 @@ test('hazards: far or off-centre objects are ignored', () => {
   assert.equal(check([det('chair', 0, 50, 100, 400)], 640, 480, 0), null); // at the edge
 });
 
+test('hazards: person walking at you in the venue aisle (real boxes, portrait 800x1422)', () => {
+  const W = 800, H = 1422, box = (cx, w, h) => det('person', cx * W - (w * W) / 2, 100, w * W, h * H);
+  assert.equal(createHazardChecker()([box(0.52, 0.2, 0.37)], W, H, 0), null); // ~3 m away: not yet
+  assert.deepEqual(createHazardChecker()([box(0.39, 0.25, 0.43)], W, H, 0), { type: 'obstacle' }); // ~2.5 m (f_027): warn now
+  assert.deepEqual(createHazardChecker()([box(0.31, 0.6, 0.98)], W, H, 0), { type: 'obstacle' }); // right in front, centre a bit left (f_030)
+});
+
 test('hazards: big centred vehicle wins over obstacle', () => {
   const check = createHazardChecker();
   assert.deepEqual(check([det('motorcycle', 160, 60, 320, 380)], 640, 480, 0), { type: 'vehicle', label: 'motorbike' });
