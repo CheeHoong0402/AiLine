@@ -6,6 +6,8 @@ const RULES = [
   [/^(?:bawa saya ke|tunjuk jalan ke|pergi ke)\s+(.+)/i, 'route'],
   [/stop navigation|cancel navigation|停止导航|取消导航|(?:berhenti|henti|hentikan|batal) navigasi/i, 'stopRoute'],
   [/find (?:the )?entrance|找入口|cari pintu(?: masuk)?/i, 'entrance'],
+  [/(?:path|walkway) check off|stop (?:the )?(?:path|walkway) check|关闭路面检测|matikan semakan laluan/i, 'pathOff'],
+  [/(?:path|walkway) check on|start (?:the )?(?:path|walkway) check|开启路面检测|打开路面检测|hidupkan semakan laluan/i, 'pathOn'],
   [/^(?:stop|found it)\b|^(?:停|找到了)|^(?:berhenti|dah jumpa|jumpa)\b/i, 'stop'],
   [/what'?s around|what is around|where am i|周围有什么|我在哪|apa (?:ada )?(?:di )?sekeliling|(?:saya di mana|di mana saya)/i, 'around'],
   [/^(?:repeat|say (?:that )?again)\b|重复|再说一遍|^ulang\b|cakap sekali lagi/i, 'repeat'],

@@ -2,6 +2,9 @@
 // The photo is never stored: it lives only in this request.
 import { getSettings } from './settings.js';
 
+let busy = 0; // user questions + entrance search in flight; the walkway check waits for these
+export const visionBusy = () => busy > 0;
+
 export function captureFrame(video) {
   const w = Math.min(800, video.videoWidth);
   const h = Math.round((video.videoHeight * w) / video.videoWidth);
@@ -12,14 +15,27 @@ export function captureFrame(video) {
   return canvas.toDataURL('image/jpeg', 0.7);
 }
 
-export async function askVision(video, question) {
+async function post(video, extra, timeoutMs) {
   if (!video.videoWidth) throw new Error('camera not ready');
   const res = await fetch('/api/vision', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ image: captureFrame(video), question, lang: getSettings().lang }),
-    signal: AbortSignal.timeout(10000),
+    body: JSON.stringify({ image: captureFrame(video), lang: getSettings().lang, ...extra }),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`vision ${res.status}`);
   return (await res.json()).text;
 }
+
+export async function askVision(video, question) {
+  busy++;
+  try {
+    return await post(video, { question }, 10000);
+  } finally {
+    busy--;
+  }
+}
+
+// Walkway check (src/pathcheck.js): returns the model's fixed code, e.g. "DRAIN LEFT" or "CLEAR".
+// Short timeout: a late answer describes a spot the walker has already passed.
+export const checkPath = (video) => post(video, { mode: 'path' }, 4000);
