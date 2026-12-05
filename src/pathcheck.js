@@ -10,6 +10,8 @@ const INTERVAL_MS = 1500; // TUNE: gap between checks. Gap + answer time, times 
 const BACKOFF_MS = 10000; // after an error, wait before trying again
 const LOCAL_MAX_MS = 2500; // TUNE: a local check slower than this, 3 times in a row, means this phone is too slow: use the cloud
 const SLOW_STRIKES = 3;
+// Last walkway result for the on-screen HUD (demo mode or ?debug): what the check is really doing on this phone.
+export const pathStatus = { text: 'not started', ms: 0 };
 // Team call 12-06: the on-phone model false-alarmed on real phones, so the cloud (ILMU) check is used. true = try local first again.
 const USE_LOCAL_MODEL = false;
 
@@ -25,6 +27,7 @@ export function startPathCheck(video, onAlert) {
   (async function loop() {
     for (;;) {
       await sleep(INTERVAL_MS);
+      if (!getSettings().pathCheck) pathStatus.text = 'OFF (Settings / say "path check on")';
       if (document.hidden || !getSettings().pathCheck || !video.videoWidth) continue;
       try {
         let code;
@@ -35,15 +38,23 @@ export function startPathCheck(video, onAlert) {
           if (slow >= SLOW_STRIKES) (local = false), console.warn('local walkway model too slow on this phone, using cloud');
         } else {
           // Cloud: skip when offline or while a user question / entrance search is in flight (never overlap).
+          if (!navigator.onLine) (pathStatus.text = 'offline'), (pathStatus.ms = 0);
           if (!navigator.onLine || visionBusy()) continue;
-          code = await checkPath(video);
+          const t = performance.now();
+          try {
+            code = await checkPath(video);
+          } finally {
+            pathStatus.ms = Math.round(performance.now() - t);
+          }
         }
+        pathStatus.text = String(code);
         const hit = check(code, performance.now());
         if (hit && getSettings().pathCheck) onAlert(hit);
       } catch (e) {
         console.warn('path check:', e.message);
+        pathStatus.text = `error: ${e.name === 'TimeoutError' ? 'too slow' : e.message}`;
         if (local) (local = false), console.warn('local walkway model failed, using cloud'); // fall back once, don't keep retrying a broken model
-        else await sleep(BACKOFF_MS);
+        else if (e.name !== 'TimeoutError') await sleep(BACKOFF_MS); // a slow answer: just try the next frame, no 10 s pause
       }
     }
   })();
