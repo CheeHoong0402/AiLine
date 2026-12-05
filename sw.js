@@ -1,6 +1,6 @@
 // 轻量离线缓存 Service Worker：缓存 MediaPipe WASM/模型文件与前端静态资源
 // 现场演示前打开一次页面即可离线运行 3D 倒车雷达，绝不缓存 /api/* 动态接口
-const CACHE = 'ailine-offline-v1';
+const CACHE = 'ailine-offline-v2';
 const IMMUTABLE_HOSTS = ['cdn.jsdelivr.net', 'storage.googleapis.com'];
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -24,6 +24,20 @@ self.addEventListener('fetch', (e) => {
         if (hit) return hit;
         const res = await fetch(e.request);
         if (res.ok || res.type === 'opaque') cache.put(e.request, res.clone());
+        return res;
+      }),
+    );
+    return;
+  }
+
+  // 本地路面模型（~144 MB）：文件名固定，缓存优先，避免每次打开都重新下载。换模型时请改文件名或 CACHE 版本
+  if (url.origin === self.location.origin && url.pathname.startsWith('/models/')) {
+    e.respondWith(
+      caches.open(CACHE).then(async (cache) => {
+        const hit = await cache.match(e.request);
+        if (hit) return hit;
+        const res = await fetch(e.request);
+        if (res.ok) cache.put(e.request, res.clone());
         return res;
       }),
     );
