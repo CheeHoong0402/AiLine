@@ -1,6 +1,8 @@
 // Settings stored in localStorage (BUILD_SPEC §13).
 const KEY = 'ailine-settings';
 const DEFAULTS = { lang: 'en', rate: 1.0, demo: false };
+// Speech recognition + TTS language per app language. VERIFY on the phone: ms-MY recognition and a Malay TTS voice.
+export const SPEECH_LANG = { en: 'en-US', zh: 'zh-CN', ms: 'ms-MY' };
 
 export function getSettings() {
   try {

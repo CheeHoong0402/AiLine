@@ -74,7 +74,7 @@ export function onPosition(p) {
   if (due >= 0) {
     const step = route.steps[due];
     const d = distance(p, step.at);
-    const instr = lang === 'en' ? step.instruction[0].toLowerCase() + step.instruction.slice(1) : step.instruction;
+    const instr = lang !== 'zh' ? step.instruction[0].toLowerCase() + step.instruction.slice(1) : step.instruction;
     speak(d > 5 && d <= ANNOUNCE_M ? t(lang, 'inMetres', { m: Math.round(d), instruction: instr }) : step.instruction, 2);
     route.next = due + 1;
   }

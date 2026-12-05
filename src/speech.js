@@ -1,6 +1,6 @@
 // Priority speech queue + beep (BUILD_SPEC §6).
 // 1 = hazard (cuts off everything), 2 = route (interrupts answers), 3 = answers / general.
-import { getSettings } from './settings.js';
+import { getSettings, SPEECH_LANG } from './settings.js';
 
 const synth = window.speechSynthesis;
 const queue = [];
@@ -48,7 +48,7 @@ function pump() {
   if (item.priority > 1) lastMessage = item.text;
   const { lang, rate } = getSettings();
   const u = new SpeechSynthesisUtterance(item.text);
-  u.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
+  u.lang = SPEECH_LANG[lang] ?? 'en-US';
   u.rate = rate;
   u.onend = u.onerror = () => {
     if (current !== item) return; // a stale event from a cancelled utterance

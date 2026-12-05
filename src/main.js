@@ -127,7 +127,8 @@ async function handle(text) {
         return repeatLast(t(lang(), 'noRepeat'));
       case 'langZh':
       case 'langEn':
-        setSettings({ lang: cmd === 'langZh' ? 'zh' : 'en' });
+      case 'langMs':
+        setSettings({ lang: { langZh: 'zh', langEn: 'en', langMs: 'ms' }[cmd] });
         return say('langChanged');
       case 'faster':
       case 'slower': {

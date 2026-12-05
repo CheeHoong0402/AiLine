@@ -1,4 +1,4 @@
-// Every spoken phrase, English + Chinese (BUILD_SPEC §13). Chinese: have a native speaker check before the demo.
+// Every spoken phrase, English + Chinese + Malay (BUILD_SPEC §13). Chinese: have a native speaker check before the demo.
 export const STRINGS = {
   en: {
     start: 'Tap anywhere to start.',
@@ -55,6 +55,35 @@ export const STRINGS = {
     noRepeat: '还没有可以重复的内容。',
     noSpeech: '此浏览器不支持语音识别，请使用 Chrome。',
     noCamera: '摄像头或危险检测启动失败，危险提醒已关闭。',
+  },
+  // Malay: have a native speaker check before the demo.
+  ms: {
+    start: 'Sentuh mana-mana bahagian skrin untuk mula.',
+    ready: 'Sedia. Amaran bahaya dihidupkan.',
+    obstacle: 'Ada halangan di depan.',
+    vehicle: 'Berhenti! Ada {label} di depan.',
+    car: 'kereta', motorbike: 'motosikal', vehicle_generic: 'kenderaan', bicycle: 'basikal',
+    arrived: 'Anda sudah sampai berhampiran {place}. Nak saya carikan pintu masuk?',
+    offline: 'Tiada internet. Amaran bahaya masih aktif. Soalan tidak dapat dijawab.',
+    error: 'Maaf, saya tidak dapat semak.',
+    demo: 'Mod demo. Lokasi disimulasikan.',
+    going: 'Menuju ke {place}, kira-kira {m} meter.',
+    notFound: 'Maaf, saya tidak jumpa {place} di kawasan ini.',
+    routeError: 'Maaf, saya tidak dapat arah jalan.',
+    offRoute: 'Anda mungkin terkeluar laluan. Mengira semula.',
+    inMetres: 'Dalam {m} meter, {instruction}',
+    routeStopped: 'Navigasi dihentikan.',
+    mapPrefix: 'Menurut peta: ',
+    place: '{name} di arah pukul {clock}, kira-kira {m} meter.',
+    placeNoDir: '{name}, kira-kira {m} meter.',
+    nothingAround: 'Menurut peta, tiada tempat bernama berhampiran.',
+    noLocation: 'Saya belum tahu lokasi anda.',
+    entranceStopped: 'Berhenti mencari pintu masuk.',
+    langChanged: 'Bahasa ditukar ke Bahasa Melayu.',
+    rate: 'Kelajuan suara {r}.',
+    noRepeat: 'Belum ada apa-apa untuk diulang.',
+    noSpeech: 'Pengecaman suara tidak tersedia dalam pelayar ini. Sila guna Chrome.',
+    noCamera: 'Kamera atau pengesan bahaya gagal. Amaran bahaya dimatikan.',
   },
 };
 
