@@ -40,8 +40,14 @@ let silencedTotal = 0;
 let detectedTotal = 0;
 let lastHudDraw = 0;
 
+// ?debug once = panel stays for this tab session (Settings → Back, "stop" and the corner taps used to hide it).
+function debugOn() {
+  if (new URLSearchParams(location.search).has('debug')) sessionStorage.setItem('ailine-debug', '1');
+  return sessionStorage.getItem('ailine-debug') === '1';
+}
+
 function updateHudVisibility() {
-  const showDemoUi = Boolean(demo) || isDemoQuery() || new URLSearchParams(location.search).has('debug');
+  const showDemoUi = Boolean(demo) || isDemoQuery() || debugOn();
   $('settings').hidden = !showDemoUi;
   if (hud) hud.hidden = !showDemoUi;
 }
