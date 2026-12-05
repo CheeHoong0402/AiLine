@@ -10,14 +10,17 @@ const INTERVAL_MS = 1500; // TUNE: gap between checks. Gap + answer time, times 
 const BACKOFF_MS = 10000; // after an error, wait before trying again
 const LOCAL_MAX_MS = 2500; // TUNE: a local check slower than this, 3 times in a row, means this phone is too slow: use the cloud
 const SLOW_STRIKES = 3;
+// Team call 12-06: the on-phone model false-alarmed on real phones, so the cloud (ILMU) check is used. true = try local first again.
+const USE_LOCAL_MODEL = false;
 
 export function startPathCheck(video, onAlert) {
   const check = createPathAlerter();
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let local = false, slow = 0;
-  loadLocalPath()
-    .then(() => (local = true))
-    .catch((e) => console.warn('local walkway model unavailable, using cloud:', e.message));
+  if (USE_LOCAL_MODEL)
+    loadLocalPath()
+      .then(() => (local = true))
+      .catch((e) => console.warn('local walkway model unavailable, using cloud:', e.message));
 
   (async function loop() {
     for (;;) {
