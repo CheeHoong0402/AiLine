@@ -56,7 +56,6 @@ function debugOn() {
 
 function updateHudVisibility() {
   const showDemoUi = Boolean(demo) || isDemoQuery() || debugOn();
-  $('settings').hidden = !showDemoUi;
   if (hud) hud.hidden = !showDemoUi;
 }
 
