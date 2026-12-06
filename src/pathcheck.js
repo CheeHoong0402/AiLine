@@ -1,6 +1,6 @@
 // Continuous walkway check, while the "pathCheck" setting is on. The "cloudPath" switch in Settings picks the engine:
-// off = the on-phone model (src/localpath.js: stairs, holes), offline and free;
-// on (default) = ILMU (holes, drains, walkway ending, blocked walkway, steps), uploads a photo every ~1.5 s.
+// off (default) = the on-phone model (src/localpath.js: stairs, holes, blocked), offline and free;
+// on = ILMU (holes, drains, walkway ending, blocked walkway, steps), uploads a photo every ~1.5 s.
 // The switch works live; the phone model loads only the first time it is needed.
 import { checkPath, visionBusy } from './vision.js';
 import { createPathAlerter } from './path-rules.js';
