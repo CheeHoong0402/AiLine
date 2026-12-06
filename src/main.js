@@ -1,5 +1,5 @@
 // 应用入口、权限申请与模块串联（整屏即为单一大按钮，BUILD_SPEC §14）
-import { getSettings, setSettings } from './settings.js';
+import { getSettings, setSettings, SPEECH_LANG } from './settings.js';
 import { t } from './strings.js';
 import { speak, beep, getSpeechState, muteForListening, unlockAudio, repeatLast } from './speech.js';
 import { startHazards } from './hazards.js';
@@ -89,6 +89,17 @@ const listener = createListener({
 });
 
 show(t(lang(), 'start'));
+// A blind user can't read "Tap anywhere to start". A screen reader reads it as the button's name, and we also say it aloud
+// every 10 s. Browsers may block sound before the first touch, so that can stay silent; the whole screen starts the app anyway.
+talk.setAttribute('aria-label', t(lang(), 'start'));
+talk.focus();
+const sayStart = () => {
+  const u = new SpeechSynthesisUtterance(t(lang(), 'start'));
+  u.lang = SPEECH_LANG[lang()] ?? 'en-US';
+  speechSynthesis.speak(u);
+};
+sayStart();
+const startPrompt = setInterval(sayStart, 10000);
 // 非演示模式隐藏设置入口与 HUD，防止盲人误触跳出页面中断摄像头与导航
 updateHudVisibility();
 talk.addEventListener('click', () => {
@@ -99,6 +110,9 @@ talk.addEventListener('click', () => {
 
 async function start() {
   started = true;
+  clearInterval(startPrompt);
+  speechSynthesis.cancel();
+  talk.setAttribute('aria-label', 'Tap to speak');
   unlockAudio();
   show('Starting…');
 
