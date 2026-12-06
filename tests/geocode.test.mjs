@@ -27,3 +27,38 @@ test('geocode: a different, nearer name does not win', async () => {
 test('geocode: no results is null', async () => {
   assert.equal(await pick([]), null);
 });
+
+const APU = { lat: 3.055175, lon: 101.699655 };
+const call = (text) =>
+  new Promise((done) => {
+    const res = { status: (code) => ({ json: (body) => done({ code, body }) }) };
+    handler({ query: { text, ...APU } }, res);
+  });
+
+test('geocode: Chinese place names go to Google (ORS has no Chinese names); others stay on ORS', async () => {
+  process.env.ORS_API_KEY = 'ors';
+  process.env.GOOGLE_MAPS_API_KEY = 'g';
+  const asked = [];
+  globalThis.fetch = async (url, opts) => {
+    asked.push(String(url));
+    if (String(url).includes('places.googleapis.com')) {
+      assert.equal(JSON.parse(opts.body).textQuery, '星巴克');
+      return Response.json({
+        places: [
+          { displayName: { text: '星巴克咖啡 (很远)' }, location: { latitude: 3.2, longitude: 101.7 } }, // ~16 km: outside 3 km
+          { displayName: { text: '星巴克咖啡' }, location: { latitude: 3.054896, longitude: 101.704202 } },
+        ],
+      });
+    }
+    return Response.json({ features: [{ properties: { name: 'Starbucks' }, geometry: { coordinates: [101.704202, 3.054896] } }] });
+  };
+
+  assert.deepEqual(await call('星巴克'), { code: 200, body: { name: '星巴克咖啡', lat: 3.054896, lon: 101.704202 } });
+  assert.match(asked.pop(), /places\.googleapis\.com/);
+  assert.equal((await call('Starbucks')).body.name, 'Starbucks');
+  assert.match(asked.pop(), /pelias/);
+
+  delete process.env.GOOGLE_MAPS_API_KEY; // no Google key: Chinese falls back to ORS as before
+  await call('星巴克');
+  assert.match(asked.pop(), /pelias/);
+});
