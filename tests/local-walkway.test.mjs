@@ -22,6 +22,7 @@ test('head: normalises each view, picks the class the weights point to', () => {
   const p = headProbs([3, 0], [0, 2], head); // -> x = [1,0,0,1]
   assert.ok(Math.abs(p.reduce((a, b) => a + b) - 1) < 1e-9);
   assert.equal(toCode(p, ['clear', 'hole', 'stairs']), 'STEPS');
+  assert.equal(toCode([0.1, 0, 0.2, 0.7], ['clear', 'hole', 'stairs', 'blocked']), 'BLOCKED');
   assert.deepEqual(l2norm([0, 0]), [0, 0]);
 });
 
@@ -38,9 +39,9 @@ test('local codes are understood by the existing alert rules', () => {
   assert.equal(parsePathReply('CLEAR'), null);
 });
 
-test('shipped head matches the model: 3 classes x 2 views x 512', () => {
+test('shipped head matches the model: 4 classes x 2 views x 512', () => {
   const h = JSON.parse(readFileSync(new URL('../models/walkway/head.json', import.meta.url)));
-  assert.deepEqual(h.classes, ['clear', 'hole', 'stairs']);
-  assert.equal(h.W.length, 3);
+  assert.deepEqual(h.classes, ['clear', 'hole', 'stairs', 'blocked']);
+  assert.equal(h.W.length, 4);
   assert.equal(h.W[0].length, 1024);
 });

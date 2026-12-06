@@ -41,7 +41,7 @@ export function createSmoother(n = 3) {
   };
 }
 
-const CODE = { clear: 'CLEAR', hole: 'HOLE', stairs: 'STEPS' };
+const CODE = { clear: 'CLEAR', hole: 'HOLE', stairs: 'STEPS', blocked: 'BLOCKED' };
 // The local model has no side: it answers for the path ahead.
 export function toCode(probs, classes) {
   let best = 0;

@@ -1,6 +1,6 @@
 // On-phone walkway model: MobileCLIP2-S2 image encoder (Apple ML Research licence, research use only:
 // models/walkway/LICENSE-Apple-AMLR.txt) + our linear head trained on teacher-labelled walking images.
-// Knows stairs / holes / clear only. Runs offline after the first load (~144 MB, cached by sw.js).
+// Knows stairs / holes / blocked (walls, doors, people, chairs) / clear. Runs offline after the first load (~144 MB, cached by sw.js).
 import { viewRects, headProbs, createSmoother, toCode } from './local-rules.js';
 
 const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
