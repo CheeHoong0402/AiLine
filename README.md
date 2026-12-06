@@ -6,6 +6,8 @@ A web app for Chrome on Android, worn on the chest, that:
 - finds the entrance when you arrive,
 - answers questions about what's around.
 
+**Live: https://ai-line-one.vercel.app** (open in Chrome on Android).
+
 **The agreed design is [BUILD_SPEC.md](BUILD_SPEC.md).** Read it before changing behaviour.
 
 ## Run locally
@@ -18,16 +20,18 @@ npm test                  # logic tests (geo, hazard rules, commands, strings)
 
 Needs Node 22+. There are no dependencies to install: MediaPipe loads from a CDN.
 
-Desktop `localhost` counts as a secure origin, so the camera works there. **Phones need HTTPS**, so test on the phone through the Netlify deployment.
+Desktop `localhost` counts as a secure origin, so the camera works there. **Phones need HTTPS**, so test on the phone through the Vercel deployment.
 
-## Deploy (Netlify, free)
+## Deploy (Vercel, free)
 
-1. In Netlify: **Add new site → Import an existing project → GitHub → AiLine**. Leave the build command empty. `netlify.toml` already sets publish = `.` and the functions folder.
-2. **Site configuration → Environment variables:** add `ILMU_API_KEY` (and `ORS_API_KEY`, and optionally `GOOGLE_MAPS_API_KEY`). Then **Deploys → Trigger deploy** so the function picks them up.
-3. Open the `https://<name>.netlify.app` URL in Chrome on Android.
+Live at **https://ai-line-one.vercel.app**. Every push to `main` redeploys in about a minute.
 
-`netlify/functions/api.mjs` serves `/api/*` by running the handlers in `api/*.js`. Every push to `main` redeploys.
-(The `api/*.js` handlers are Vercel-style, so Vercel also works with no changes.)
+1. In Vercel: **Add New → Project → Import** the AiLine GitHub repo. Application Preset **Other**; leave the build settings empty.
+2. **Environment Variables:** add `ILMU_API_KEY`, `ORS_API_KEY`, `GOOGLE_MAPS_API_KEY` (for "what's around me"; without it the free Overpass servers are used, which are often down) and `ELEVENLABS_API_KEY` (optional voice). Pasting the whole `.env` into the Key box fills them all. After changing a key, redeploy so the functions pick it up.
+3. Open the `https://<name>.vercel.app` URL in Chrome on Android.
+
+Vercel runs `api/*.js` as serverless functions directly.
+(The old Netlify site, ailine-6j1k.netlify.app, is no longer updated: Netlify paused deploys when the free credits ran out. `netlify/functions/api.mjs` and `netlify.toml` are kept in case you go back.)
 
 ## Using it
 
@@ -57,7 +61,7 @@ Desktop `localhost` counts as a secure origin, so the camera works there. **Phon
 | `scripts/make-demo-route.mjs` | §11 | Saves a real route as `demo-route.json` |
 | `src/main.js` | §14 | Startup + wiring |
 | `dev-server.js` | n/a | Local server that mimics the server functions |
-| `netlify/functions/api.mjs`, `netlify.toml` | §3 | Netlify hosting: serves `/api/*` |
+| `netlify/functions/api.mjs`, `netlify.toml` | §3 | Old Netlify hosting (unused; Vercel runs `api/*.js` directly) |
 
 ## Before the demo
 
