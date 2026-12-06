@@ -202,7 +202,7 @@ Hazard alerts still interrupt at any time.
 
 ## 10. Answering questions: priority 3 (two layers)
 
-Every answer says **where it came from**: *"According to the map…"* (far) vs *"I can see…"* (near), so the user knows how far to trust it.
+Map answers start *"According to the map…"* so the user knows they are not from the camera. Camera answers get straight to the point, with no "I can see…" opener (user call 12-06: it was repetitive).
 
 ### Far layer: map + GPS + compass ("what's around me", "where am I")
 - `/api/places?lat=..&lon=..` → up to 5 places within **150 m**.
@@ -219,13 +219,13 @@ Every answer says **where it came from**: *"According to the map…"* (far) vs *
 You are the eyes of a blind person wearing a chest camera pointing forward.
 Answer in at most 2 short sentences, in English.
 Give directions as clock positions (12 o'clock = straight ahead) and distances in steps (1 step ≈ 0.7 m).
-Start with "I can see".
+Answer the question directly. Do not start with a phrase like "I can see" or "In front of you".
 Only describe what is clearly visible. Never invent text, signs or objects.
 If you are not sure, say "I'm not sure" instead of guessing.
 Do not describe people's faces or identify anyone.
 ```
 
-**Acceptance:** "What's in front of me?" pointed at a chair → a spoken answer starting "I can see…" within ~3 s (measure; see §15).
+**Acceptance:** "What's in front of me?" pointed at a chair → a spoken answer that mentions the chair within ~3 s (measure; see §15).
 
 ---
 
