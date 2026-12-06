@@ -28,9 +28,9 @@ const det = (name, x, y, w, h, score = 0.9) => ({ boundingBox: { originX: x, ori
 test('hazards: close person in the middle is an obstacle, with 5 s cooldown', () => {
   const check = createHazardChecker();
   const person = det('person', 250, 50, 140, 300); // 640x480 frame, centred, 62% tall
-  assert.deepEqual(check([person], 640, 480, 0), { type: 'obstacle' });
+  assert.deepEqual(check([person], 640, 480, 0), { type: 'obstacle', label: 'person' });
   assert.equal(check([person], 640, 480, 1000), null); // cooldown
-  assert.deepEqual(check([person], 640, 480, 6000), { type: 'obstacle' });
+  assert.deepEqual(check([person], 640, 480, 6000), { type: 'obstacle', label: 'person' });
 });
 
 test('hazards: far or off-centre objects are ignored', () => {
@@ -41,9 +41,9 @@ test('hazards: far or off-centre objects are ignored', () => {
 
 test('hazards: person walking at you in the venue aisle (real boxes, portrait 800x1422)', () => {
   const W = 800, H = 1422, box = (cx, w, h) => det('person', cx * W - (w * W) / 2, 100, w * W, h * H);
-  assert.equal(createHazardChecker()([box(0.52, 0.2, 0.37)], W, H, 0), null); // ~3 m away: not yet
-  assert.deepEqual(createHazardChecker()([box(0.39, 0.25, 0.43)], W, H, 0), { type: 'obstacle' }); // ~2.5 m (f_027): warn now
-  assert.deepEqual(createHazardChecker()([box(0.31, 0.6, 0.98)], W, H, 0), { type: 'obstacle' }); // right in front, centre a bit left (f_030)
+  assert.deepEqual(createHazardChecker()([box(0.52, 0.2, 0.37)], W, H, 0), { type: 'obstacle', label: 'person' }); // ~3 m away: people warn from 30% now
+  assert.deepEqual(createHazardChecker()([box(0.39, 0.25, 0.43)], W, H, 0), { type: 'obstacle', label: 'person' }); // ~2.5 m (f_027)
+  assert.deepEqual(createHazardChecker()([box(0.31, 0.6, 0.98)], W, H, 0), { type: 'obstacle', label: 'person' }); // right in front, centre a bit left (f_030)
 });
 
 test('hazards: big centred vehicle wins over obstacle', () => {
@@ -178,4 +178,13 @@ test('strings fill placeholders and fall back to English', () => {
   assert.equal(t('ms', 'vehicle', { label: 'kereta' }), 'Berhenti! Ada kereta di depan.');
   assert.equal(t('xx', 'obstacle'), 'Obstacle ahead.');
   for (const k of Object.keys(STRINGS.en)) assert.ok(STRINGS.ms[k] && STRINGS.zh[k], `missing translation: ${k}`);
+});
+
+test('a person ahead is reported as a person, from about 3-4 m (height >= 30%)', async () => {
+  const { createHazardChecker } = await import('../src/hazard-rules.js');
+  const box = (h, cx, name) => ({ boundingBox: { originX: cx * 800 - 60, originY: 300, width: 120, height: h * 1422 }, categories: [{ categoryName: name, score: 0.8 }] });
+  assert.equal(createHazardChecker()([box(0.25, 0.5, 'person')], 800, 1422, 0), null); // far: quiet
+  assert.deepEqual(createHazardChecker()([box(0.32, 0.5, 'person')], 800, 1422, 0), { type: 'obstacle', label: 'person' });
+  assert.equal(createHazardChecker()([box(0.32, 0.5, 'chair')], 800, 1422, 0), null); // other things still need 40%
+  assert.deepEqual(createHazardChecker()([box(0.45, 0.5, 'chair')], 800, 1422, 0), { type: 'obstacle' });
 });

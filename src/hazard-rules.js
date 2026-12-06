@@ -15,6 +15,7 @@ export const THRESHOLDS = {
   growthWindowMs: 500, // ... 在 0.5 秒内视为快速逼近
   obstacleBand: 0.6, // 障碍物中心位于中间 60%（原 1/3：人挡在正前方但中心略偏时漏报，会场实测 12-06）
   obstacleHeight: 0.4, // 高度 >= 40% ≈ 竖屏约 2–3 米（原 55% 要到约 1 米才提醒，太迟）
+  personHeight: 0.3, // 人：高度 >= 30% ≈ 竖屏约 3–4 米就提醒「前面有人」（12-06 团队要求：人要更早报）
   cooldownMs: 5000, // 同类语音警报冷却 5 秒
 };
 
@@ -57,6 +58,7 @@ export function createHazardChecker(t = THRESHOLDS) {
     let vehicle = null;
     let maxArea = 0;
     let obstacle = false;
+    let person = false;
 
     for (const d of detections) {
       const box = d.boundingBox;
@@ -66,7 +68,11 @@ export function createHazardChecker(t = THRESHOLDS) {
         maxArea = area;
         vehicle = label;
       }
-      if (inBand(box, W, t.obstacleBand) && box.height / H >= t.obstacleHeight) obstacle = true;
+      const isPerson = d.categories[0]?.categoryName === 'person';
+      if (inBand(box, W, t.obstacleBand) && box.height / H >= (isPerson ? Math.min(t.personHeight ?? 1, t.obstacleHeight) : t.obstacleHeight)) {
+        obstacle = true;
+        if (isPerson) person = true;
+      }
     }
 
     history.push({ time: now, area: maxArea });
@@ -76,7 +82,7 @@ export function createHazardChecker(t = THRESHOLDS) {
 
     let hazard = null;
     if (vehicle && (maxArea >= t.vehicleArea || approaching)) hazard = { type: 'vehicle', label: vehicle };
-    else if (obstacle) hazard = { type: 'obstacle' };
+    else if (obstacle) hazard = person ? { type: 'obstacle', label: 'person' } : { type: 'obstacle' };
     if (!hazard) return null;
 
     if (now - (lastAlert[hazard.type] ?? -Infinity) < t.cooldownMs) return null;

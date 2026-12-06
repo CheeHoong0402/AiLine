@@ -4,6 +4,7 @@ export const STRINGS = {
     start: 'Tap anywhere to start.',
     ready: 'Ready. Hazard alerts on.',
     obstacle: 'Obstacle ahead.',
+    personAhead: 'Person ahead.',
     vehicle: 'Stop. {label} ahead.',
     // 头部高度盲杖死角提醒（3D 立体声 + 短语速报）
     headLeft: 'Head left, duck.',
@@ -53,6 +54,7 @@ export const STRINGS = {
     start: '轻触屏幕任意位置开始。',
     ready: '准备好了。危险提醒已开启。',
     obstacle: '前方有障碍物。',
+    personAhead: '前面有人。',
     vehicle: '停！前方有{label}。',
     headLeft: '小心！左上方有障碍物。',
     headRight: '小心！右上方有障碍物。',
@@ -99,6 +101,7 @@ export const STRINGS = {
     start: 'Sentuh mana-mana bahagian skrin untuk mula.',
     ready: 'Sedia. Amaran bahaya dihidupkan.',
     obstacle: 'Ada halangan di depan.',
+    personAhead: 'Ada orang di depan.',
     vehicle: 'Berhenti! Ada {label} di depan.',
     headLeft: 'Awas kepala kiri.',
     headRight: 'Awas kepala kanan.',

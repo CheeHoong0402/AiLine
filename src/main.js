@@ -175,7 +175,7 @@ function onHazard(h) {
   }
   navigator.vibrate?.(200);
   const label = t(lang(), h.label === 'vehicle' ? 'vehicle_generic' : h.label);
-  const text = h.type === 'vehicle' ? t(lang(), 'vehicle', { label }) : t(lang(), 'obstacle');
+  const text = h.type === 'vehicle' ? t(lang(), 'vehicle', { label }) : t(lang(), h.label === 'person' ? 'personAhead' : 'obstacle');
   speak(text, 1);
   showAlert(text);
 }
