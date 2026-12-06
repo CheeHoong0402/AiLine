@@ -1,6 +1,6 @@
 // Settings stored in localStorage (BUILD_SPEC §13).
 const KEY = 'ailine-settings';
-// pathCheck on by default; it runs on the phone's own model. cloudPath (ILMU fallback, uploads a photo every ~1.5 s) off by default.
+// pathCheck on by default. cloudPath picks its engine: false = phone model (default), true = ILMU (uploads a photo every ~1.5 s).
 // v2: phones that saved pathCheck:false under the old default get the new one.
 const DEFAULTS = { lang: 'en', rate: 1.0, demo: false, pathCheck: true, cloudPath: false, v: 2 };
 // Speech recognition + TTS language per app language. VERIFY on the phone: ms-MY recognition and a Malay TTS voice.
