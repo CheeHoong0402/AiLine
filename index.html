@@ -12,7 +12,7 @@
         background: #000; color: #ff0; font-size: 2.2rem; font-weight: 700; touch-action: manipulation;
       }
       #talk:active { background: #222; }
-      #cam { position: fixed; right: 8px; bottom: 8px; width: 30vw; max-width: 240px; border: 2px solid #ff0; pointer-events: none; }
+      #cam { position: fixed; right: 8px; bottom: 8px; width: 50vw; max-width: 420px; border: 2px solid #ff0; pointer-events: none; }
       #corner { position: fixed; left: 0; top: 0; width: 64px; height: 64px; z-index: 2; } /* 三连击开启演示模式 */
       #settings { position: fixed; right: 12px; top: 12px; z-index: 2; color: #ff0; font-size: 1.2rem; }
       /* 仅 Demo 模式可见的评委实时指标 HUD（pointer-events: none 绝不挡住整屏盲人点击） */
@@ -21,7 +21,7 @@
         padding: 8px 10px; border: 1px solid #ff0; border-radius: 6px;
         background: rgba(0, 0, 0, 0.85); color: #0f0;
         font: 600 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
-        white-space: pre-line; max-width: 60vw;
+        white-space: pre-line; max-width: 44vw; /* stays clear of the camera preview */
       }
     </style>
   </head>
