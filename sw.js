@@ -31,6 +31,17 @@ self.addEventListener('fetch', (e) => {
   }
 
   // 本地路面模型（~144 MB）：文件名固定，缓存优先，避免每次打开都重新下载。换模型时请改文件名或 CACHE 版本
+  // head.json (~60 KB, retrained often): network first so phones get a new head; offline falls back to the cached one
+  if (url.origin === self.location.origin && url.pathname.startsWith('/models/') && url.pathname.endsWith('.json')) {
+    e.respondWith(
+      caches.open(CACHE).then((cache) =>
+        fetch(e.request)
+          .then((res) => (res.ok && cache.put(e.request, res.clone()), res))
+          .catch(() => cache.match(e.request)),
+      ),
+    );
+    return;
+  }
   if (url.origin === self.location.origin && url.pathname.startsWith('/models/')) {
     e.respondWith(
       caches.open(CACHE).then(async (cache) => {
