@@ -144,6 +144,19 @@ test('commands', () => {
   assert.equal(matchCommand('要多久').cmd, 'ask');
 });
 
+test('commands: natural ways to ask for directions', () => {
+  for (const q of [
+    'I want to go to Starbucks', 'Can you take me to Starbucks', 'Please take me to Starbucks', 'Bring me to Starbucks',
+    'Navigate me to Starbucks', 'Guide me to Starbucks', 'How do I get to Starbucks', 'Directions to Starbucks',
+    "I'd like to go to Starbucks please", '我想去Starbucks', '怎么去Starbucks', 'Saya nak pergi ke Starbucks', 'Tolong bawa saya ke Starbucks',
+  ]) assert.deepEqual(matchCommand(q), { cmd: 'route', arg: 'Starbucks' }, q);
+  // "the" misleads the map search ("the LRT station" found "The Soru Station" restaurant)
+  assert.deepEqual(matchCommand('How do I get to the LRT station?'), { cmd: 'route', arg: 'LRT station' });
+  // still questions, not routes
+  assert.equal(matchCommand('Is this the way to go to the station?').cmd, 'ask');
+  assert.equal(matchCommand('Where does this road go to').cmd, 'ask');
+});
+
 test('commands: Malay', () => {
   assert.deepEqual(matchCommand('Bawa saya ke 7-Eleven'), { cmd: 'route', arg: '7-Eleven' });
   assert.equal(matchCommand('berhenti navigasi').cmd, 'stopRoute');

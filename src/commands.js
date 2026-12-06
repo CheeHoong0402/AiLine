@@ -1,9 +1,12 @@
 // Voice command matcher (BUILD_SPEC §8). English, Chinese and Malay patterns are always all active.
 // Order matters: "stop navigation" must match before plain "stop".
 const RULES = [
-  [/^(?:take me to|navigate to|go to)\s+(.+)/i, 'route'],
-  [/^(?:带我去|导航到|去)\s*(.+)/, 'route'],
-  [/^(?:bawa saya ke|tunjuk jalan ke|pergi ke)\s+(.+)/i, 'route'],
+  // Directions however they are asked ("I want to go to X", "can you take me to X", "how do I get to X").
+  // Anchored at the start, so "is this the way to go to X?" stays a camera question.
+  [/^(?:(?:please|can you|could you|i want to|i wanna|i'd like to|i would like to|i need to|help me)\s+)*(?:(?:take|bring|guide|lead|walk|navigate|get) me|go|navigate|head|walk) to\s+(?:the\s+)?(.+?)(?:,?\s+please)?$/i, 'route'],
+  [/^(?:directions to|how (?:do|can) i (?:get|go) to|show me the way to|the way to)\s+(?:the\s+)?(.+?)(?:,?\s+please)?$/i, 'route'],
+  [/^(?:请)?(?:我想|我要)?(?:带我去|导航到|怎么去|去)\s*(.+)/, 'route'],
+  [/^(?:tolong\s+)?(?:bawa saya ke|tunjuk jalan ke|(?:saya\s+)?(?:nak|mahu|hendak|ingin)?\s*pergi ke)\s+(.+)/i, 'route'],
   [/stop navigation|cancel navigation|停止导航|取消导航|(?:berhenti|henti|hentikan|batal) navigasi/i, 'stopRoute'],
   [/find (?:the )?entrance|找入口|cari pintu(?: masuk)?/i, 'entrance'],
   [/(?:path|walkway) check off|stop (?:the )?(?:path|walkway) check|关闭路面检测|matikan semakan laluan/i, 'pathOff'],
